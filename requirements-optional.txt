@@ -1,0 +1,22 @@
+# Optional backend dependencies for Sitr (سِتر)
+# Mirrors [project.optional-dependencies] in pyproject.toml.
+# Uncomment the backend(s) you want to install, or use extras with:
+#   uv pip install -e ".[ocr-docling]"
+#   uv pip install -e ".[privacy-filter]"
+#   uv pip install -e ".[laya]"
+#   uv pip install -e ".[presidio]"
+
+# --- ocr-docling: Local PDF/image -> Markdown via Docling (MIT) ---
+# Note: Downloads PyTorch + local Hugging Face models (~1-2 GB) on first run.
+# docling
+
+# --- privacy-filter: OpenAI Privacy Filter token classifier (Apache-2.0) ---
+# transformers
+# torch
+# accelerate
+
+# --- laya: Laya non-autoregressive System 1 decision engine (Apache-2.0) ---
+# laya
+
+# --- presidio: Microsoft Presidio PII analyzer (MIT) ---
+# presidio-analyzer

@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sitr"
+version = "0.1.0"
+description = "Sitr (سِتر): Local-first Arabic & bilingual PII redaction engine for Markdown and PDF documents"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Sitr Contributors" },
+]
+keywords = ["privacy", "pii", "redaction", "arabic", "markdown", "pdf", "ocr", "local-first"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Text Processing",
+]
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic>=2",
+    "pydantic-settings",
+    "python-multipart",
+    "pypdfium2",
+    "pillow",
+    "httpx",
+    "typer",
+    "rich",
+    "pytest",
+]
+
+[project.optional-dependencies]
+ocr-docling = ["docling"]
+privacy-filter = ["transformers", "torch", "accelerate"]
+laya = ["laya"]
+presidio = ["presidio-analyzer"]
+dev = ["pytest", "httpx"]
+
+[project.scripts]
+sitr = "sitr.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sitr"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
