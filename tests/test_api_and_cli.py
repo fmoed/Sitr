@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -13,7 +15,18 @@ from sitr.config import SitrSettings
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_MD = REPO_ROOT / "samples" / "sample_contract_ar.md"
-SITR_BIN = REPO_ROOT / ".venv" / "bin" / "sitr"
+
+
+def _resolve_sitr_cmd() -> list[str]:
+    """Locate the `sitr` CLI in the active environment (CI, venv, or Windows)."""
+    exe_name = "sitr.exe" if sys.platform == "win32" else "sitr"
+    candidate = Path(sys.executable).parent / exe_name
+    if candidate.is_file():
+        return [str(candidate)]
+    found = shutil.which("sitr")
+    if found:
+        return [found]
+    return [sys.executable, "-m", "sitr.cli"]
 
 
 def _isolated_settings(tmp_path: Path) -> SitrSettings:
@@ -152,9 +165,10 @@ def test_api_file_upload_markdown(tmp_path: Path) -> None:
 
 
 def test_cli_check_env_and_redact(tmp_path: Path) -> None:
+    sitr_cmd = _resolve_sitr_cmd()
     # check-env
     check_res = subprocess.run(
-        [str(SITR_BIN), "check-env"],
+        [*sitr_cmd, "check-env"],
         capture_output=True,
         text=True,
         check=False,
@@ -168,7 +182,7 @@ def test_cli_check_env_and_redact(tmp_path: Path) -> None:
     map_json = tmp_path / "mapping.json"
     redact_res = subprocess.run(
         [
-            str(SITR_BIN),
+            *sitr_cmd,
             "redact",
             str(SAMPLE_MD),
             "--out",
