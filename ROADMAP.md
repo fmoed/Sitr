@@ -1,0 +1,58 @@
+# Sitr Roadmap
+
+Sitr is built around a pragmatic principle: **safe document redaction requires eliminating hidden data layers, combining deterministic and neural detection, and keeping a human in the loop when confidence is uncertain.**
+
+This roadmap outlines completed capabilities, active priorities, and longer-term milestones.
+
+---
+
+## Phase 1 — Clean Markdown & Local Review Gateway (Current)
+
+**Goal:** Provide a production-minded, 100% local-first gateway that prepares Arabic and bilingual (Arabic/English) contracts and documents for safe LLM use—without PDF glyph-position leaks.
+
+- [x] **Reconstructed Markdown Pipeline:** Convert PDFs, scans, Markdown, and plain text into clean Markdown, eliminating PDF `TJ` glyph-position leaks (PoPETs 2023) and hidden layers (UK ICO 2025).
+- [x] **Pluggable OCR / VLM Layer:** Switch between `pypdfium` (zero-download default), `docling` (MIT), `ollama_vlm` (local vision-language models), and `passthrough`, with automatic scan orientation normalization and post-OCR Markdown cleaning.
+- [x] **High-Recall Arabic & Bilingual Detection:** `arabic_regex` covering Western and Eastern Arabic-Indic numerals, spelled-out Arabic amounts (*Tafqeet*), percentages, IBANs, phones, emails, national/CR IDs, dates, and party names—plus optional `privacy_filter` (OpenAI Privacy Filter, Apache-2.0), `ollama_llm`, and `presidio`.
+- [x] **Custom Detection Rules & Persistent Label Policies:** Define custom `exact` / `contains` / `regex` rules (via UI or JSON file import/export), apply bulk label decisions in a document, and save persistent per-label policies (`data/policies.json`).
+- [x] **Rendered Markdown Preview UI:** Interactive RTL/LTR web viewer with XSS-safe rendered Markdown preview (plus Raw Markdown toggle), clickable span overrides, manual missed-span selection, and live re-analysis.
+- [x] **Fail-Closed Security Gate & Leak Check:** Block export (`HTTP 409` / `SecurityGateError`) whenever unresolved `REVIEW` spans remain, apply consistent pseudonymization (`[PARTY_1]`, `[AMOUNT_1]`), and run an automated post-redaction leak check.
+- [x] **Toggleable Correction Logging:** Local `SQLite` / `JSONL` logging (`full`, `overrides_only`, `anonymized`, `off`) with `sitr export-corrections` for open-weight model evaluation and fine-tuning.
+
+---
+
+## Phase 2 — Pixel-Level PDF Redaction & Visual PII (Next)
+
+**Goal:** Enable teams that must share redacted PDFs (not only Markdown) to do so safely, aligned with PoPETs 2023 and UK ICO round-trip guidance.
+
+- [ ] **Round-Trip Rasterized PDF Export:** Render pages to high-DPI raster images via `pypdfium2`, burn redaction regions directly into pixels, scrub metadata, and rebuild clean PDFs with zero residual text layers or `TJ` coordinates.
+- [ ] **Visual PII Detection:** Detect and mask non-text sensitive regions on scanned documents:
+  - Official company and institutional stamps
+  - Handwritten signatures
+  - QR codes and barcodes encoding sensitive URLs or identifiers
+- [ ] **Batch CLI & Folder Workflows:** Process directories of documents with shared policy/rule profiles and structured JSON audit summaries.
+- [ ] **Reversible Local De-Pseudonymization:** Safely re-hydrate `[PARTY_1]` / `[AMOUNT_1]` placeholders in LLM responses locally using the user's private `mapping.json` without ever sending originals off-device.
+
+---
+
+## Phase 3 — Open-Weight Model Evaluation & Fine-Tuning Ecosystem (Future)
+
+**Goal:** Close the loop between human-in-the-loop review and stronger open-weight Arabic & bilingual privacy models.
+
+- [ ] **Synthetic Bilingual PII Benchmark:** Publish an open, 100% synthetic Arabic/English contract benchmark measuring precision, recall, and OCR layout fidelity (inspired by KITAB-Bench).
+- [ ] **Detector & VLM Evaluation Harness:** Reproducible CLI benchmark comparing `arabic_regex`, `privacy_filter`, `laya`, and local Ollama VLMs/LLMs on recall, false-positive rate, and latency.
+- [ ] **Fine-Tuning Recipes:** Documented, Apache-2.0 training scripts using opt-in `overrides_only` / `full` JSONL correction exports to fine-tune lightweight local token classifiers and System 1 decision engines.
+- [ ] **Packaging & Distribution:** Official PyPI release, container image for air-gapped environments, and desktop/local-service packaging.
+
+---
+
+## Explicit Non-Goals
+
+To keep Sitr focused and trustworthy, the following are intentionally **out of scope**:
+
+- **Cosmetic PDF redaction:** Drawing black rectangles over an intact PDF text layer will never be supported.
+- **Mandatory cloud processing or telemetry:** Sitr will always run 100% locally by default with zero phone-home behavior.
+- **Copyleft core dependencies:** Core and default extras will remain strictly permissive (Apache-2.0 / MIT / BSD).
+
+---
+
+Have a use case or proposal? Open a GitHub Discussion or Issue following [`CONTRIBUTING.md`](CONTRIBUTING.md).
