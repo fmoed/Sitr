@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sitr | سِتر — Local Contract Redaction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true" id="brandMark">S</div>
+      <div>
+        <h1 data-i18n="brandTitle">Sitr | سِتر</h1>
+        <p class="subtitle" data-i18n="brandSubtitle">Local-first redaction gateway for Arabic &amp; bilingual contracts — Clean Markdown only</p>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge" id="badgeOcr">OCR: ...</span>
+      <span class="badge" id="badgeDetectors">Detectors: ...</span>
+      <span class="badge" id="badgeDecision">Decision: ...</span>
+      <span class="badge" id="badgeReviewLog">Review Log: ...</span>
+      <button class="btn btn-ghost btn-sm" id="btnOpenPolicies" type="button">
+        <span data-i18n="btnPolicies">Policies</span>
+        <span class="nav-count hidden" id="policiesCountBadge">0</span>
+      </button>
+      <button class="btn btn-ghost btn-sm" id="btnOpenRules" type="button">
+        <span data-i18n="btnCustomRules">Custom Rules</span>
+        <span class="nav-count hidden" id="rulesCountBadge">0</span>
+      </button>
+      <button class="btn btn-ghost btn-sm" id="btnOpenStats" type="button" data-i18n="btnCorrectionLog">
+        Correction Log
+      </button>
+      <button class="btn btn-ghost btn-sm lang-toggle" id="btnLangToggle" type="button" aria-label="Switch language">
+        العربية
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Input / Upload Column -->
+    <section class="card">
+      <div class="card-header">
+        <h2 data-i18n="sectionIngest">1. Document Ingest</h2>
+      </div>
+      <div class="card-body">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" data-i18n-aria-label="dropzoneAria" aria-label="Upload file">
+          <div class="dropzone-icon">📄</div>
+          <p data-i18n-html="dropzonePrompt"><strong>Drag &amp; drop a file here</strong> or click to browse</p>
+          <p class="mono" style="margin-top:4px;font-size:11px;">.pdf · .png · .jpg · .md · .txt</p>
+          <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.md,.txt" class="hidden" />
+        </div>
+
+        <div class="divider-label" data-i18n="dividerPaste">Or paste contract text directly</div>
+
+        <textarea id="pasteInput" dir="auto" rows="8" data-i18n-placeholder="pastePlaceholder" placeholder="Paste Arabic or English contract text here..."></textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnAnalyzeText" type="button" data-i18n="btnAnalyzeText">Analyze Text</button>
+          <button class="btn btn-secondary" id="btnLoadSample" type="button" data-i18n="btnLoadSample">Load Sample Contract</button>
+        </div>
+        <p class="hint" data-i18n="localPrivacyHint">
+          All processing and PII detection run locally on your machine. No text is ever sent externally.
+        </p>
+      </div>
+    </section>
+
+    <!-- Main Interactive Review Column -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <section class="card">
+        <div class="card-header review-card-header">
+          <div>
+            <h2 data-i18n="sectionReview">2. Interactive Review</h2>
+            <div class="hint" id="docMeta" data-i18n="noDocLoaded">No document loaded yet.</div>
+          </div>
+          <div class="review-header-tools">
+            <div class="legend">
+              <span class="legend-item"><span class="swatch swatch-redact"></span><span data-i18n="legendRedact">Redact (REDACT)</span></span>
+              <span class="legend-item"><span class="swatch swatch-review"></span><span data-i18n="legendReview">Review (REVIEW)</span></span>
+              <span class="legend-item"><span class="swatch swatch-keep"></span><span data-i18n="legendKeep">Keep (KEEP)</span></span>
+            </div>
+            <div class="view-toggle-group" role="group" data-i18n-aria-label="viewerModeAria" aria-label="Document view mode">
+              <button class="view-toggle-btn active" id="btnViewerPreview" type="button" aria-pressed="true" data-i18n="modePreview">Preview</button>
+              <button class="view-toggle-btn" id="btnViewerRaw" type="button" aria-pressed="false" data-i18n="modeRawMd">Raw MD</button>
+            </div>
+            <button class="btn btn-secondary btn-sm hidden" id="btnReanalyzeTop" type="button" data-i18n="btnReanalyzeDoc">
+              Re-analyze
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="stats-strip" role="group" data-i18n-aria-label="statsFilterAria" aria-label="Filter spans by status">
+            <div class="stat-box stat-filter active" data-filter="ALL" role="button" tabindex="0" aria-pressed="true">
+              <div class="stat-value" id="statTotal">0</div>
+              <div class="stat-label" data-i18n="statTotalLabel">Total Spans</div>
+            </div>
+            <div class="stat-box stat-filter stat-filter-redact" data-filter="REDACT" role="button" tabindex="0" aria-pressed="false">
+              <div class="stat-value" style="color:#b91c1c;" id="statRedact">0</div>
+              <div class="stat-label" data-i18n="statRedactLabel">Redact (REDACT)</div>
+            </div>
+            <div class="stat-box stat-filter stat-filter-review" data-filter="REVIEW" role="button" tabindex="0" aria-pressed="false">
+              <div class="stat-value" style="color:#b45309;" id="statReview">0</div>
+              <div class="stat-label" data-i18n="statReviewLabel">Pending Review</div>
+            </div>
+            <div class="stat-box stat-filter stat-filter-keep" data-filter="KEEP" role="button" tabindex="0" aria-pressed="false">
+              <div class="stat-value" style="color:#15803d;" id="statKeep">0</div>
+              <div class="stat-label" data-i18n="statKeepLabel">Keep (KEEP)</div>
+            </div>
+          </div>
+
+          <div class="review-split" id="reviewSplit">
+            <div class="contract-viewer viewer-preview" id="contractViewer" dir="auto">
+              <div class="empty-state">
+                <p data-i18n-html="emptyPrompt">Upload a contract file or click <strong>Load Sample Contract</strong> to begin scanning and review.</p>
+                <p class="hint" data-i18n="emptyHint">Tip: Once text is displayed, click any highlighted span to review it, or select any missed text to add it manually as sensitive.</p>
+              </div>
+            </div>
+
+            <aside class="review-panel" id="reviewPanel" data-i18n-aria-label="reviewPanelAria" aria-label="Span review table">
+              <div class="review-panel-header">
+                <div class="review-panel-title-row">
+                  <h3 data-i18n="reviewPanelTitle">Review &amp; Tokens</h3>
+                  <span class="filter-pill filter-pill-all" id="reviewFilterPill" data-i18n="filterAll">All Spans</span>
+                </div>
+                <div class="review-panel-controls">
+                  <input type="text" id="reviewSearchInput" class="review-search" dir="auto" data-i18n-placeholder="reviewSearchPlaceholder" placeholder="Search text or entity..." />
+                  <button class="btn btn-secondary btn-sm btn-next-review" id="btnNextReview" type="button" data-i18n-title="nextReviewShortcutTitle" title="Jump to next pending review span (Shortcut: N)">
+                    <span data-i18n="btnNextReview">Next Pending</span>
+                    <kbd class="kbd-hint">N</kbd>
+                  </button>
+                </div>
+              </div>
+              <div class="review-table-wrap">
+                <table class="review-table" id="reviewTable">
+                  <thead>
+                    <tr>
+                      <th data-i18n="colTextAndToken">Text &amp; Token</th>
+                      <th data-i18n="colTypeStatus">Type / Status</th>
+                      <th data-i18n="colActions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reviewTableBody">
+                    <tr>
+                      <td colspan="3" class="review-empty-cell" data-i18n="reviewEmptyNoDoc">Load a document to inspect spans.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Export Output Card -->
+      <section class="card hidden" id="exportCard">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h2 data-i18n="sectionExport">3. Redacted Output &amp; Local Mapping</h2>
+            <span class="gate-pill" id="leakBadge"></span>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn btn-secondary btn-sm" id="btnCopyMd" type="button" data-i18n="btnCopyMd">Copy Markdown</button>
+            <button class="btn btn-primary btn-sm" id="btnDownloadMd" type="button" data-i18n="btnDownloadMd">Download Redacted Markdown (.md)</button>
+            <button class="btn btn-secondary btn-sm" id="btnDownloadMapping" type="button" data-i18n="btnDownloadMapping">Download Mapping (.json)</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="leakWarningsBox" class="hidden" style="margin-bottom:12px;padding:10px 12px;border-radius:6px;background:#fee2e2;color:#991b1b;font-size:13px;"></div>
+          <div class="export-grid">
+            <div>
+              <div class="export-pane-header">
+                <div class="export-pane-title" data-i18n="previewTitle">Redacted Markdown (safe to share)</div>
+                <div class="view-toggle-group" role="group" data-i18n-aria-label="exportModeAria" aria-label="Export output view mode">
+                  <button class="view-toggle-btn active" id="btnExportPreview" type="button" aria-pressed="true" data-i18n="modePreview">Preview</button>
+                  <button class="view-toggle-btn" id="btnExportRaw" type="button" aria-pressed="false" data-i18n="modeRawMd">Raw MD</button>
+                </div>
+              </div>
+              <div class="preview-box preview-rendered" id="redactedPreview" dir="auto"></div>
+            </div>
+            <div>
+              <div class="export-pane-header">
+                <div class="export-pane-title export-pane-title-warn" data-i18n="mappingTitle">Local Mapping Table (stays private on your device)</div>
+              </div>
+              <div style="max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;">
+                <table class="mapping-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="mappingColToken">Token</th>
+                      <th data-i18n="mappingColOriginal">Original Value (local only)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mappingTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Inline Span Review Popover -->
+  <div class="popover hidden" id="spanPopover" role="dialog" data-i18n-aria-label="popoverAria" aria-label="Review span">
+    <div class="popover-head">
+      <span class="popover-title" id="popTitle" data-i18n="popTitleDefault">Review Span</span>
+      <button class="close-btn" id="popClose" type="button" data-i18n-aria-label="closeAria" aria-label="Close">×</button>
+    </div>
+    <div class="popover-text" id="popText" dir="auto"></div>
+    <div class="popover-policy-badge hidden" id="popPolicyBadge"></div>
+    <dl class="meta-grid">
+      <dt data-i18n="metaLabel">Label:</dt><dd id="popEntity"></dd>
+      <dt data-i18n="metaSource">Source:</dt><dd id="popSource" class="mono"></dd>
+      <dt data-i18n="metaConfidence">Confidence:</dt><dd id="popConfidence"></dd>
+      <dt data-i18n="metaModelDecision">Model Decision:</dt><dd id="popModelDecision"></dd>
+      <dt data-i18n="metaReason">Reason:</dt><dd id="popReason"></dd>
+    </dl>
+    <div style="margin-bottom:10px;">
+      <label for="popEntitySelect" style="font-size:12px;color:#475569;display:block;margin-bottom:4px;" data-i18n="changeLabelCaption">Change Label (Entity Type):</label>
+      <select id="popEntitySelect"></select>
+    </div>
+
+    <div class="popover-section-label" data-i18n="popScopeSingle">This Span</div>
+    <div class="btn-row" style="margin-top:4px;">
+      <button class="btn btn-redact btn-sm" style="flex:1;" id="popBtnRedact" type="button" data-i18n="btnRedact">Redact (REDACT)</button>
+      <button class="btn btn-keep btn-sm" style="flex:1;" id="popBtnKeep" type="button" data-i18n="btnKeep">Keep (KEEP)</button>
+    </div>
+    <div class="btn-row" style="margin-top:6px;">
+      <button class="btn btn-secondary btn-sm" style="width:100%;" id="popBtnRelabel" type="button" data-i18n="btnRelabel">Change Label</button>
+    </div>
+
+    <div class="popover-divider"></div>
+    <div class="popover-section-label" id="popScopeDocLabel" data-i18n="popScopeDoc">All in This Document</div>
+    <div class="btn-row" style="margin-top:4px;">
+      <button class="btn btn-outline-redact btn-xs" style="flex:1;" id="popBtnBulkRedact" type="button">Redact all</button>
+      <button class="btn btn-outline-keep btn-xs" style="flex:1;" id="popBtnBulkKeep" type="button">Keep all</button>
+    </div>
+
+    <div class="popover-section-label" style="margin-top:8px;" id="popScopePolicyLabel" data-i18n="popScopePolicy">Save as Permanent Policy</div>
+    <div class="btn-row" style="margin-top:4px;">
+      <button class="btn btn-outline-redact btn-xs" style="flex:1;" id="popBtnAlwaysRedact" type="button">Always Redact</button>
+      <button class="btn btn-outline-keep btn-xs" style="flex:1;" id="popBtnAlwaysKeep" type="button">Always Keep</button>
+    </div>
+  </div>
+
+  <!-- Floating Manual Missed Span Toolbar -->
+  <div class="floating-toolbar hidden" id="manualToolbar">
+    <span style="font-size:12px;white-space:nowrap;" data-i18n="manualAddPrompt">Add Missed Span:</span>
+    <select id="manualEntitySelect"></select>
+    <button class="btn btn-redact btn-sm" id="btnAddManualSpan" type="button" data-i18n="btnAddManualSpan">Add &amp; Redact</button>
+    <button class="close-btn" id="btnCloseManual" type="button" style="color:#94a3b8;" data-i18n-aria-label="closeAria" aria-label="Close">×</button>
+  </div>
+
+  <!-- Sticky Security Gate Export Bar -->
+  <footer class="gate-bar">
+    <div class="gate-status">
+      <span class="gate-pill gate-locked" id="gatePill">Locked — Fail-Closed</span>
+      <span id="gateMessage">Waiting for a document...</span>
+    </div>
+    <div class="btn-row" style="margin-top:0;">
+      <button class="btn btn-primary" id="btnExport" type="button" disabled data-i18n="btnExport">
+        Export Redacted Markdown
+      </button>
+    </div>
+  </footer>
+
+  <!-- Shared Drawer Backdrop -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+
+  <!-- Corrections Stats Drawer -->
+  <aside class="drawer hidden" id="statsDrawer" data-i18n-aria-label="drawerAria" aria-label="Correction statistics">
+    <div class="drawer-header">
+      <h2 style="margin:0;font-size:16px;" data-i18n="drawerTitle">Review &amp; Correction Log</h2>
+      <button class="close-btn" id="btnCloseStatsDrawer" type="button" data-i18n-aria-label="closeAria" aria-label="Close">×</button>
+    </div>
+    <div class="drawer-body">
+      <p class="hint" style="margin-top:0;" data-i18n-html="drawerHint">
+        Human review decisions are saved locally according to the logging mode configured in <span class="mono">.env</span> for future model improvement.
+      </p>
+      <div id="statsContent" style="margin:14px 0;"></div>
+      <div class="btn-row">
+        <a class="btn btn-primary" style="width:100%;" href="/api/corrections/export" download="corrections.jsonl" data-i18n="btnExportJsonl">
+          Export JSONL for Training (corrections.jsonl)
+        </a>
+        <button class="btn btn-secondary" style="width:100%;" id="btnRefreshStats" type="button" data-i18n="btnRefreshStats">Refresh Statistics</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Persistent Label Policies Drawer -->
+  <aside class="drawer hidden" id="policiesDrawer" data-i18n-aria-label="policiesDrawerAria" aria-label="Label policies">
+    <div class="drawer-header">
+      <h2 style="margin:0;font-size:16px;" data-i18n="policiesDrawerTitle">Label Policies</h2>
+      <button class="close-btn" id="btnClosePoliciesDrawer" type="button" data-i18n-aria-label="closeAria" aria-label="Close">×</button>
+    </div>
+    <div class="drawer-body">
+      <p class="hint" style="margin-top:0;" data-i18n="policiesDrawerHint">
+        Set permanent default decisions for entity labels (e.g., always Keep DATE or always Redact PERSON). Policies are stored locally and applied automatically during analysis.
+      </p>
+
+      <form class="drawer-form" id="policyForm">
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="policyLabelSelect" data-i18n="policyFieldLabel">Entity Label</label>
+            <select id="policyLabelSelect"></select>
+          </div>
+          <div class="form-field">
+            <label for="policyDecisionSelect" data-i18n="policyFieldDecision">Default Decision</label>
+            <select id="policyDecisionSelect">
+              <option value="REDACT">REDACT</option>
+              <option value="KEEP">KEEP</option>
+              <option value="REVIEW">REVIEW</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="width:100%;" type="submit" data-i18n="btnSavePolicy">Save Policy</button>
+      </form>
+
+      <div class="drawer-section-head">
+        <h3 data-i18n="activePoliciesTitle">Active Policies</h3>
+        <button class="btn btn-outline-redact btn-xs" id="btnResetPolicies" type="button" data-i18n="btnResetPolicies">Reset All</button>
+      </div>
+      <div id="policiesList" class="drawer-list"></div>
+
+      <div class="drawer-footer-actions">
+        <button class="btn btn-secondary" style="width:100%;" id="btnReanalyzeFromPolicies" type="button" disabled data-i18n="btnReanalyzeActiveDoc">
+          Re-analyze Active Document
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Custom Detection Rules Drawer -->
+  <aside class="drawer drawer-wide hidden" id="rulesDrawer" data-i18n-aria-label="rulesDrawerAria" aria-label="Custom detection rules">
+    <div class="drawer-header">
+      <h2 style="margin:0;font-size:16px;" data-i18n="rulesDrawerTitle">Custom Detection Rules</h2>
+      <button class="close-btn" id="btnCloseRulesDrawer" type="button" data-i18n-aria-label="closeAria" aria-label="Close">×</button>
+    </div>
+    <div class="drawer-body">
+      <p class="hint" style="margin-top:0;" data-i18n="rulesDrawerHint">
+        Add custom keywords, names, or regex patterns to detect alongside built-in detectors. Rules are saved locally and can be imported or exported as JSON.
+      </p>
+
+      <form class="drawer-form" id="ruleForm">
+        <div class="form-field">
+          <label for="ruleNameInput" data-i18n="ruleFieldName">Rule Name / Description</label>
+          <input type="text" id="ruleNameInput" dir="auto" required data-i18n-placeholder="ruleNamePlaceholder" placeholder="e.g., Internal Project Codename" />
+        </div>
+        <div class="form-field">
+          <label for="rulePatternInput" data-i18n="ruleFieldPattern">Pattern / Keyword / Regex</label>
+          <input type="text" id="rulePatternInput" dir="auto" required data-i18n-placeholder="rulePatternPlaceholder" placeholder="e.g., Project Falcon or ACME-\d{4}" />
+        </div>
+        <div class="form-row-3">
+          <div class="form-field">
+            <label for="ruleMatchTypeSelect" data-i18n="ruleFieldMatchType">Match Type</label>
+            <select id="ruleMatchTypeSelect">
+              <option value="exact" data-i18n="matchTypeExact">Exact</option>
+              <option value="contains" data-i18n="matchTypeContains">Contains</option>
+              <option value="regex" data-i18n="matchTypeRegex">Regex</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="ruleLabelSelect" data-i18n="ruleFieldLabel">Label</label>
+            <select id="ruleLabelSelect"></select>
+          </div>
+          <div class="form-field">
+            <label for="ruleActionSelect" data-i18n="ruleFieldAction">Action</label>
+            <select id="ruleActionSelect">
+              <option value="REDACT">REDACT</option>
+              <option value="REVIEW">REVIEW</option>
+              <option value="KEEP">KEEP</option>
+            </select>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="ruleCaseSensitive" />
+          <span data-i18n="ruleFieldCaseSensitive">Case-sensitive match</span>
+        </label>
+        <button class="btn btn-primary btn-sm" style="width:100%;" type="submit" data-i18n="btnAddRule">Add Custom Rule</button>
+      </form>
+
+      <div class="drawer-section-head">
+        <h3 data-i18n="rulesImportExportTitle">Import / Export Rules (.json)</h3>
+      </div>
+      <div class="rules-io-bar">
+        <select id="rulesImportMode" style="width:auto;min-width:110px;">
+          <option value="merge" data-i18n="importModeMerge">Merge</option>
+          <option value="replace" data-i18n="importModeReplace">Replace</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" id="btnImportRules" type="button" data-i18n="btnImportRules">Import .json</button>
+        <a class="btn btn-secondary btn-sm" id="btnExportRules" href="/api/rules/export" download="custom_rules.json" data-i18n="btnExportRules">Export .json</a>
+        <input type="file" id="rulesFileInput" accept=".json,application/json" class="hidden" />
+      </div>
+
+      <div class="drawer-section-head" style="margin-top:16px;">
+        <h3 data-i18n="activeRulesTitle">Configured Rules</h3>
+        <span class="hint" style="margin:0;" id="rulesCountSummary">0</span>
+      </div>
+      <div id="rulesList" class="drawer-list"></div>
+
+      <div class="drawer-footer-actions">
+        <button class="btn btn-secondary" style="width:100%;" id="btnReanalyzeFromRules" type="button" disabled data-i18n="btnReanalyzeActiveDoc">
+          Re-analyze Active Document
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
