@@ -148,6 +148,12 @@ class DoclingOCR(OCRBackend):
                     temp_path.unlink(missing_ok=True)
                 except OSError:
                     pass
+        if not markdown or not markdown.strip():
+            raise RuntimeError(
+                f"Docling OCR produced no text for '{path.name}' (empty result). "
+                "The file may be blank or undecodable; refusing to emit an "
+                "empty document that would pass the export gate."
+            )
         logger.info(
             "Docling OCR finished for '%s' in %.2fs (%d chars).",
             path.name,

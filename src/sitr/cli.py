@@ -82,23 +82,34 @@ def redact(
     detectors: Annotated[str | None, typer.Option("--detectors", help="Comma-separated detector backends override.")] = None,
     decision: Annotated[str | None, typer.Option("--decision", help="Decision backend override.")] = None,
     review_log_mode: Annotated[str | None, typer.Option("--review-log-mode", help="Review log mode override.")] = None,
-    force: Annotated[bool, typer.Option("--force", help="Bypass Fail-Closed Security Gate (use with caution).")] = False,
+    force: Annotated[bool, typer.Option("--force", help="Deprecated and ignored: the Fail-Closed Security Gate cannot be bypassed (unresolved REVIEW / leak warnings always reject). Kept for script compatibility.")] = False,
 ) -> None:
     """Ingest and redact a document into clean Markdown."""
+    if force:
+        console.print(
+            "[yellow]Warning:[/yellow] `--force` is deprecated and ignored — "
+            "the Fail-Closed Security Gate cannot be bypassed."
+        )
     settings = _build_settings(ocr=ocr, detectors=detectors, decision=decision, review_log_mode=review_log_mode)
     pipeline = SitrPipeline(settings)
 
     console.print(f"[cyan]Ingesting[/cyan] {file} ...")
-    doc = pipeline.ingest_file(file)
+    try:
+        doc = pipeline.ingest_file(file)
+    except (ValueError, RuntimeError) as exc:
+        # Empty input / scanned PDF with a text-layer backend / OCR failure:
+        # fail closed with a clean message and write NO output files.
+        console.print(f"[bold red]Ingestion blocked:[/bold red] {exc}")
+        raise typer.Exit(code=2) from exc
     console.print(f"Found [bold]{len(doc.spans)}[/bold] candidate spans.")
 
     try:
         output = pipeline.export_redacted(doc, force=force)
     except SecurityGateError as exc:
-        console.print(
-            f"[bold red]Security Gate blocked export:[/bold red] {exc}\n"
-            "Review unresolved spans in the Web UI (`sitr serve`) or pass `--force` to override."
-        )
+        # No output/mapping files are written on gate rejection.
+        console.print(f"[bold red]Security Gate blocked export:[/bold red] {exc}\n"
+                      "Resolve REVIEW spans / leak warnings in the Web UI (`sitr serve`) "
+                      "and export again; `--force` cannot override the gate.")
         raise typer.Exit(code=2) from exc
 
     out.parent.mkdir(parents=True, exist_ok=True)

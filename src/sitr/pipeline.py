@@ -41,17 +41,47 @@ _SUPPORTED_EXTENSIONS: frozenset[str] = _TEXT_EXTENSIONS | frozenset(
 
 
 class SecurityGateError(Exception):
-    """Raised when attempting to export while unresolved REVIEW spans remain."""
+    """Raised when the Fail-Closed Security Gate rejects an export.
 
-    def __init__(self, unresolved_count: int, message: str | None = None) -> None:
-        self.unresolved_count = unresolved_count
-        super().__init__(
-            message
-            or (
-                f"Security gate blocked export: {unresolved_count} unresolved "
-                "REVIEW span(s) require human decision before exporting."
-            )
-        )
+    Rejection reasons (``reason`` attribute): unresolved ``REVIEW`` spans,
+    post-redaction ``leak_warnings``, or an empty document. There is
+    deliberately **no bypass**: ``export_redacted(..., force=True)`` used to
+    skip the REVIEW check and ignore leak warnings, which let a caller
+    export unreviewed or demonstrably leaking output with one flag. The
+    ``force`` parameter is now accepted only for API compatibility and is
+    always ignored (with a warning) — resolve spans in the review UI.
+    """
+
+    def __init__(
+        self,
+        unresolved_count: int = 0,
+        message: str | None = None,
+        *,
+        leak_warnings: list[str] | None = None,
+        reason: str = "review",
+    ) -> None:
+        self.unresolved_count = int(unresolved_count)
+        self.leak_warnings: list[str] = list(leak_warnings or [])
+        self.reason = reason
+        if message is None:
+            if reason == "leak":
+                message = (
+                    "Security gate blocked export: post-redaction leak scan found "
+                    f"{len(self.leak_warnings)} residual sensitive value(s): "
+                    + "; ".join(self.leak_warnings)
+                )
+            elif reason == "empty":
+                message = (
+                    "Security gate blocked export: document contains no text "
+                    "(empty input or failed OCR) — refusing to export an "
+                    "empty, gate-passing document."
+                )
+            else:
+                message = (
+                    f"Security gate blocked export: {self.unresolved_count} unresolved "
+                    "REVIEW span(s) require human decision before exporting."
+                )
+        super().__init__(message)
 
 
 def _count_unresolved_reviews(doc: DocumentState) -> int:
@@ -163,6 +193,16 @@ class SitrPipeline:
         ocr_backend_name: str,
         doc_id: str | None = None,
     ) -> DocumentState:
+        if not raw_markdown or not raw_markdown.strip():
+            # Fail-closed: an empty/whitespace-only document (empty text
+            # file, blank paste, or OCR that produced nothing) must never
+            # become a zero-span document that passes the export gate.
+            raise ValueError(
+                f"Input document '{filename}' contains no text (empty input "
+                "or OCR produced no text). If this is a scanned/image-only "
+                "PDF, enable a real OCR/VLM backend "
+                "(SITR_OCR_BACKEND=docling or SITR_OCR_BACKEND=ollama_vlm)."
+            )
         raw_spans: list[RawSpan] = []
         for detector in self.detectors:
             detected = detector.detect(raw_markdown)
@@ -349,19 +389,36 @@ class SitrPipeline:
         return updated_doc, event
 
     def export_redacted(self, doc: DocumentState, force: bool = False) -> RedactionOutput:
-        """Fail-closed export: pseudonymize REDACT spans and run post-redaction leak scan."""
+        """Fail-closed export: pseudonymize REDACT spans and run post-redaction leak scan.
+
+        ``force`` is **deprecated and ignored**: it previously bypassed the
+        unresolved-REVIEW check and let callers ignore ``leak_warnings``,
+        i.e. export unreviewed or demonstrably leaking output. Both checks
+        now reject unconditionally — resolve REVIEW spans (human decision or
+        persistent policy) and eliminate every leak warning first.
+        """
+        if force:
+            logger.warning(
+                "export_redacted(force=True) called: the Fail-Closed Security "
+                "Gate cannot be bypassed; `force` is ignored and REVIEW/leak "
+                "rejection still applies."
+            )
+        if not doc.raw_markdown or not doc.raw_markdown.strip():
+            raise SecurityGateError(reason="empty")
+
         unresolved = _count_unresolved_reviews(doc)
-        if unresolved > 0 and not force:
-            raise SecurityGateError(unresolved)
+        if unresolved > 0:
+            raise SecurityGateError(unresolved, reason="review")
 
         redacted_md, mapping, leak_warnings = pseudonymize(doc.raw_markdown, doc.spans)
-        gate_passed = (unresolved == 0) and (len(leak_warnings) == 0)
+        if leak_warnings:
+            raise SecurityGateError(0, leak_warnings=leak_warnings, reason="leak")
 
         return RedactionOutput(
             doc_id=doc.doc_id,
             redacted_markdown=redacted_md,
             mapping=mapping,
-            unresolved_review_count=unresolved,
-            gate_passed=gate_passed,
-            leak_warnings=leak_warnings,
+            unresolved_review_count=0,
+            gate_passed=True,
+            leak_warnings=[],
         )

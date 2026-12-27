@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import io
+import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -13,6 +14,8 @@ import httpx
 
 from sitr.ocr.base import OCRBackend
 from sitr.ocr.orientation import normalize_image_orientation
+
+logger = logging.getLogger(__name__)
 
 _OCR_PROMPT = (
     "You are a precision document OCR and layout-preservation engine. "
@@ -85,6 +88,22 @@ class OllamaVLMOCR(OCRBackend):
                 for idx, img_b64 in enumerate(images_b64, start=1)
             ]
 
+        empty_pages = [i + 1 for i, md in enumerate(pages_md) if not md.strip()]
+        if pages_md and len(empty_pages) == len(pages_md):
+            raise RuntimeError(
+                f"Ollama VLM OCR produced no text for '{path.name}' on any "
+                f"page (model '{self.model}'); refusing to emit an empty "
+                "document that would pass the export gate."
+            )
+        if empty_pages:
+            logger.warning(
+                "Ollama VLM OCR returned empty transcription for page(s) %s "
+                "of '%s' (blank pages?); continuing with %d transcribed page(s).",
+                empty_pages,
+                path.name,
+                len(pages_md) - len(empty_pages),
+            )
+            pages_md = [md for md in pages_md if md.strip()]
         if len(pages_md) <= 1:
             return pages_md[0] if pages_md else ""
         return "\n\n---\n\n".join(pages_md)

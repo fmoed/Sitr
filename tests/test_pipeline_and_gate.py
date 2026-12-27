@@ -58,9 +58,9 @@ def test_pdf_ingestion_with_pypdfium_backend(tmp_path: Path) -> None:
 
     pipeline = SitrPipeline(_make_settings(tmp_path, ocr_backend="pypdfium"))
     # Rasterized Pillow PDF has no embedded glyph layer: the text-layer-only
-    # backend yields nothing, and ingestion must fail closed with a clear
-    # message instead of silently producing an empty, gate-passing document.
-    with pytest.raises(ValueError, match="produced no text"):
+    # backend must fail closed ("extracted no text" RuntimeError) instead of
+    # silently producing an empty, gate-passing document.
+    with pytest.raises((ValueError, RuntimeError), match="no text"):
         pipeline.ingest_file(pdf_path)
 
 

@@ -578,18 +578,35 @@ def create_app(settings: SitrSettings | None = None) -> FastAPI:
         try:
             return state.pipeline.export_redacted(doc, force=force)
         except SecurityGateError as exc:
-            unresolved = sum(
-                1 for s in doc.spans if s.decision == Decision.REVIEW and not s.resolved
-            )
+            # Use the gate's own counts: unresolved uses *effective*
+            # decisions (human overrides honored), unlike a raw scan of
+            # span.decision which miscounts overridden REVIEW spans.
+            unresolved = exc.unresolved_count
+            if exc.reason == "leak":
+                detail = (
+                    "بوابة الأمان مغلقة: فحص التسرب بعد الإخفاء وجد قيماً حساسة متبقية في المخرج. "
+                    f"Security Gate blocked export: post-redaction leak scan found "
+                    f"{len(exc.leak_warnings)} residual sensitive value(s); `--force` cannot override."
+                )
+            elif exc.reason == "empty":
+                detail = (
+                    "بوابة الأمان مغلقة: الوثيقة فارغة. "
+                    "Security Gate blocked export: document contains no text."
+                )
+            else:
+                detail = (
+                    f"بوابة الأمان مغلقة: يوجد {unresolved} عناصر قيد المراجعة لم تُحسم بعد. "
+                    f"Security Gate blocked export: {unresolved} unresolved REVIEW span(s) remain; "
+                    "`force` cannot override."
+                )
             return JSONResponse(
                 status_code=409,
                 content={
-                    "detail": (
-                        f"بوابة الأمان مغلقة: يوجد {unresolved} عناصر قيد المراجعة لم تُحسم بعد. "
-                        f"Security Gate blocked export: {unresolved} unresolved REVIEW span(s) remain."
-                    ),
+                    "detail": detail,
                     "error": str(exc),
+                    "reason": exc.reason,
                     "unresolved_review_count": unresolved,
+                    "leak_warnings": exc.leak_warnings,
                     "gate_passed": False,
                 },
             )

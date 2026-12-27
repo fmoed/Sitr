@@ -177,10 +177,12 @@ def test_cli_check_env_and_redact(tmp_path: Path) -> None:
     assert "OCR Backend" in check_res.stdout
     assert "Detector Backends" in check_res.stdout
 
-    # redact with --force (sample contract has REVIEW spans like percentages/dates)
+    # The sample contract contains unresolved REVIEW spans (percentages/
+    # dates): `--force` is deprecated/ignored and must NOT bypass the gate —
+    # exit code 2 and NO output files written.
     out_md = tmp_path / "redacted.md"
     map_json = tmp_path / "mapping.json"
-    redact_res = subprocess.run(
+    blocked_res = subprocess.run(
         [
             *sitr_cmd,
             "redact",
@@ -195,7 +197,33 @@ def test_cli_check_env_and_redact(tmp_path: Path) -> None:
         text=True,
         check=False,
     )
-    assert redact_res.returncode == 0
+    assert blocked_res.returncode == 2
+    assert not out_md.exists()
+    assert not map_json.exists()
+
+    # A clean document (only high-confidence REDACT spans, nothing in the
+    # REVIEW band) redacts successfully without any force flag.
+    clean_md = tmp_path / "clean.md"
+    clean_md.write_text(
+        "Contact contracts@nokhba-tech.example about the 25,000.00 USD "
+        "payment to account SA4420000001234567891234.\n",
+        encoding="utf-8",
+    )
+    redact_res = subprocess.run(
+        [
+            *sitr_cmd,
+            "redact",
+            str(clean_md),
+            "--out",
+            str(out_md),
+            "--mapping-out",
+            str(map_json),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert redact_res.returncode == 0, redact_res.stdout + redact_res.stderr
     assert out_md.exists()
     assert map_json.exists()
 

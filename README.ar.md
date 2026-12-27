@@ -179,7 +179,8 @@ sitr check-env
 sitr serve --host 127.0.0.1 --port 8000
 
 # تنقيح ملف مباشرة من سطر الأوامر
-sitr redact samples/sample_contract_ar.md --out redacted.md --mapping-out map.json --force
+# التصدير عبر CLI مغلق عند الشك: ينجح فقط عند عدم بقاء REVIEW (تُحسم في الواجهة أولاً)
+sitr redact samples/sample_contract_ar.md --out redacted.md --mapping-out map.json
 
 # تصدير سجل التصحيحات البشرية بصيغة JSONL للتحليل أو الضبط الدقيق
 sitr export-corrections --out corrections.jsonl

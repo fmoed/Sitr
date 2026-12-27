@@ -181,14 +181,16 @@ sitr check-env
 sitr serve --host 127.0.0.1 --port 8000
 
 # Redact a document directly from the command line
-sitr redact samples/sample_contract_ar.md --out redacted.md --mapping-out map.json --force
+# CLI export is fail-closed: it succeeds only when no REVIEW spans remain
+# (use the Web UI to resolve them first) and the leak scan is clean.
+sitr redact samples/sample_contract_ar.md --out redacted.md --mapping-out map.json
 
 # Export local human corrections as JSONL for evaluation or fine-tuning
 sitr export-corrections --out corrections.jsonl
 ```
 
 Common override flags for `sitr serve` and `sitr redact`:
-`--ocr`, `--detectors`, `--decision`, `--review-log-mode` (plus `--force` on `redact` to bypass the review gate for quick non-interactive runs).
+`--ocr`, `--detectors`, `--decision`, `--review-log-mode`. The legacy `--force` flag on `redact` is deprecated and ignored: the Fail-Closed Security Gate cannot be bypassed — unresolved `REVIEW` spans or leak-scan findings always reject the export (exit code 2, no files written). Resolve reviews in the Web UI (`sitr serve`) or via persistent policies.
 
 ---
 
