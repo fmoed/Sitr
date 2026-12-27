@@ -92,12 +92,16 @@ def redact(
     doc = pipeline.ingest_file(file)
     console.print(f"Found [bold]{len(doc.spans)}[/bold] candidate spans.")
 
+    if doc.ocr_warnings:
+        for warning in doc.ocr_warnings:
+            console.print(f"[bold yellow]OCR Warning:[/bold yellow] {warning}")
+
     try:
         output = pipeline.export_redacted(doc, force=force)
     except SecurityGateError as exc:
         console.print(
             f"[bold red]Security Gate blocked export:[/bold red] {exc}\n"
-            "Review unresolved spans in the Web UI (`sitr serve`) or pass `--force` to override."
+            "Review unresolved spans in the Web UI (`sitr serve`), switch OCR backend (`--ocr docling` / `--ocr ollama_vlm`), or pass `--force` to override."
         )
         raise typer.Exit(code=2) from exc
 
@@ -184,6 +188,91 @@ def export_corrections(
     jsonl_text = pipeline.review_logger.export_finetuning_jsonl(out)
     line_count = len([line for line in jsonl_text.splitlines() if line.strip()])
     console.print(f"[bold green]Exported {line_count} event(s)[/bold green] to {out}")
+
+
+@cli.command("eval")
+def eval_cmd(
+    dataset: Annotated[
+        Path,
+        typer.Option("--dataset", "-d", help="Path to annotated synthetic contracts JSON dataset."),
+    ] = Path("eval/synthetic_contracts.json"),
+    detectors: Annotated[
+        str | None,
+        typer.Option("--detectors", help="Comma-separated detector backends override."),
+    ] = None,
+    json_out: Annotated[
+        Path | None,
+        typer.Option("--json-out", help="Optional path to write full JSON evaluation report."),
+    ] = None,
+    min_high_risk_recall: Annotated[
+        float | None,
+        typer.Option("--min-high-risk-recall", help="Fail with exit code 1 if high-risk recall is below this threshold (0.0-1.0)."),
+    ] = None,
+) -> None:
+    """Evaluate Sitr detection recall/precision on synthetic annotated contracts."""
+    from sitr.eval import evaluate_dataset
+
+    if not dataset.exists():
+        console.print(f"[bold red]Dataset not found:[/bold red] {dataset}")
+        raise typer.Exit(code=1)
+
+    settings = _build_settings(detectors=detectors, review_log_mode="off")
+    report = evaluate_dataset(dataset, settings=settings)
+
+    table = Table(
+        title=(
+            f"Sitr Eval — {report.contract_count} synthetic contracts "
+            f"(detectors: {', '.join(settings.detector_backends)})"
+        )
+    )
+    table.add_column("Entity Type", style="cyan")
+    table.add_column("Support", justify="right")
+    table.add_column("Exact P", justify="right")
+    table.add_column("Exact R", justify="right")
+    table.add_column("Exact F1", justify="right")
+    table.add_column("Overlap R", justify="right")
+    table.add_column("Missed", justify="right")
+
+    for row in report.per_entity:
+        missed_style = "red" if row.missed_any_overlap > 0 else "green"
+        table.add_row(
+            row.entity_type,
+            str(row.support),
+            f"{row.exact_precision:.3f}",
+            f"{row.exact_recall:.3f}",
+            f"{row.exact_f1:.3f}",
+            f"{row.overlap_recall:.3f}",
+            f"[{missed_style}]{row.missed_any_overlap}[/{missed_style}]",
+        )
+    console.print(table)
+
+    console.print(
+        f"[bold]Overall Exact:[/bold] P={report.exact_precision:.3f} | "
+        f"R={report.exact_recall:.3f} | F1={report.exact_f1:.3f} | "
+        f"Overlap R={report.overlap_recall:.3f}\n"
+        f"[bold]High-Risk Recall:[/bold] {report.high_risk_detected}/{report.high_risk_support} "
+        f"({report.high_risk_recall:.3f}) | Leak Rate: {report.high_risk_leak_rate:.3f}"
+    )
+
+    if report.missed_high_risk:
+        console.print("[yellow]Missed high-risk entities:[/yellow]")
+        for item in report.missed_high_risk:
+            console.print(f"  - [{item['contract_id']}] {item['entity_type']}: {item['text']}")
+
+    if json_out is not None:
+        json_out.parent.mkdir(parents=True, exist_ok=True)
+        json_out.write_text(
+            json.dumps(report.to_dict(), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        console.print(f"[green]Saved eval report JSON:[/green] {json_out}")
+
+    if min_high_risk_recall is not None and report.high_risk_recall < min_high_risk_recall:
+        console.print(
+            f"[bold red]Eval threshold failed:[/bold red] "
+            f"high_risk_recall {report.high_risk_recall:.3f} < {min_high_risk_recall:.3f}"
+        )
+        raise typer.Exit(code=1)
 
 
 def main() -> None:

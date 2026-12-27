@@ -31,6 +31,9 @@ jobs:
       - name: Run pytest
         run: pytest -v
 
+      - name: Run synthetic eval benchmark
+        run: sitr eval --min-high-risk-recall 0.90
+
       - name: Inspect CLI environment check
         run: sitr check-env
 

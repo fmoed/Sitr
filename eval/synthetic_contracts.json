@@ -1,0 +1,210 @@
+{
+  "version": "1.0",
+  "description": "100% synthetic Arabic and bilingual (AR/EN) contract evaluation dataset for Sitr. Contains zero real personal or commercial data.",
+  "contracts": [
+    {
+      "id": "syn_01_gcc_service",
+      "title": "Synthetic GCC IT Service Contract (AR)",
+      "text": "عقد تقديم خدمات تقنية رقم: CTR-2026-101\nالطرف الأول: شركة النخبة للتقنية المتقدمة\nالطرف الثاني: مؤسسة الأفق التجارية\nالسجل التجاري للطرف الأول: 1010456789\nتلتزم شركة النخبة للتقنية المتقدمة بسداد مبلغ 185,500 ريال سعودي (مائة وخمسة وثمانون ألف وخمسمائة ريال سعودي فقط لا غير).\nتحويل عبر آيبان: SA4420000001234567891234\nللتواصل: contracts@nokhba-tech.example هاتف: +966501234567\nتاريخ التوقيع: 1447/03/15هـ\nنسبة الدفعة المقدمة: 20%",
+      "entities": [
+        {"text": "CTR-2026-101", "entity_type": "CONTRACT_ID"},
+        {"text": "شركة النخبة للتقنية المتقدمة", "entity_type": "PARTY_NAME", "occurrence": 1},
+        {"text": "مؤسسة الأفق التجارية", "entity_type": "PARTY_NAME"},
+        {"text": "1010456789", "entity_type": "COMMERCIAL_REG"},
+        {"text": "شركة النخبة للتقنية المتقدمة", "entity_type": "PARTY_NAME", "occurrence": 2},
+        {"text": "185,500 ريال سعودي", "entity_type": "AMOUNT"},
+        {"text": "مائة وخمسة وثمانون ألف وخمسمائة ريال سعودي فقط لا غير", "entity_type": "VERBAL_AMOUNT"},
+        {"text": "SA4420000001234567891234", "entity_type": "IBAN"},
+        {"text": "contracts@nokhba-tech.example", "entity_type": "EMAIL"},
+        {"text": "+966501234567", "entity_type": "PHONE"},
+        {"text": "1447/03/15هـ", "entity_type": "DATE"},
+        {"text": "20%", "entity_type": "PERCENTAGE"}
+      ]
+    },
+    {
+      "id": "syn_02_yemen_supply_eastern_digits",
+      "title": "Synthetic Yemeni Supply Contract with Eastern-Arabic Digits (AR)",
+      "text": "عقد توريد رقم: YEM-2026-044\nالمورد: شركة سبأ للتجارة العامة\nرقم الجوال: ٧٧١٢٣٤٥٦٧\nجوال إضافي: +٩٦٧ ٧٣١٢٣٤٥٦٧\nرقم الحساب: ٧٧٢٠١٠٣٤٥٦٧٨\nقيمة العقد: ٤٥٬٠٠٠ ريال يمني\nرقم البطاقة: ٠١٠١٩٨٧٦٥٤٣\nالسجل التجاري: ٧٧٤٥١٢٣٤٥\nالبريد الإلكتروني: ops@saba-trade.example",
+      "entities": [
+        {"text": "YEM-2026-044", "entity_type": "CONTRACT_ID"},
+        {"text": "شركة سبأ للتجارة العامة", "entity_type": "PARTY_NAME"},
+        {"text": "٧٧١٢٣٤٥٦٧", "entity_type": "PHONE"},
+        {"text": "+٩٦٧ ٧٣١٢٣٤٥٦٧", "entity_type": "PHONE"},
+        {"text": "٧٧٢٠١٠٣٤٥٦٧٨", "entity_type": "BANK_ACCOUNT"},
+        {"text": "٤٥٬٠٠٠ ريال يمني", "entity_type": "AMOUNT"},
+        {"text": "٠١٠١٩٨٧٦٥٤٣", "entity_type": "ID_NUMBER"},
+        {"text": "٧٧٤٥١٢٣٤٥", "entity_type": "COMMERCIAL_REG"},
+        {"text": "ops@saba-trade.example", "entity_type": "EMAIL"}
+      ]
+    },
+    {
+      "id": "syn_03_bilingual_msa",
+      "title": "Synthetic Bilingual Master Services Agreement (AR/EN)",
+      "text": "Master Services Agreement\nContract No.: MSA-8891\nClient: Falcon Trading LLC\nVendor: Meridian Logistics Ltd.\nPartner: Atlas Systems Inc.\nTotal Fee: USD 42,000.00 payable within 30 days.\nNotice email: legal@falcon-trading.example\nPhone: +967 77 123 4567\nEffective Date: 2026-04-01\nGeneric note: the company shall act in good faith, co. duties apply.",
+      "entities": [
+        {"text": "MSA-8891", "entity_type": "CONTRACT_ID"},
+        {"text": "Falcon Trading LLC", "entity_type": "PARTY_NAME"},
+        {"text": "Meridian Logistics Ltd.", "entity_type": "PARTY_NAME"},
+        {"text": "Atlas Systems Inc.", "entity_type": "PARTY_NAME"},
+        {"text": "USD 42,000.00", "entity_type": "AMOUNT"},
+        {"text": "legal@falcon-trading.example", "entity_type": "EMAIL"},
+        {"text": "+967 77 123 4567", "entity_type": "PHONE"},
+        {"text": "2026-04-01", "entity_type": "DATE"}
+      ]
+    },
+    {
+      "id": "syn_04_explicit_aliases",
+      "title": "Synthetic Contract with Explicit Short-Form Aliases (AR/EN)",
+      "text": "أبرم هذا العقد بين شركة النور للتجارة والتوريد (ويشار إليها فيما بعد بـ \"النور\") ويمثلها المهندس طارق منصور.\nتلتزم النور بتوريد المواد خلال 10 أيام عمل.\nAlso signed with Horizon Tech Corp. (hereinafter referred to as \"Horizon\").\nHorizon shall provide quarterly maintenance reports.\nContract No.: ALS-2026-09",
+      "entities": [
+        {"text": "شركة النور للتجارة والتوريد", "entity_type": "PARTY_NAME"},
+        {"text": "النور", "entity_type": "PARTY_NAME", "occurrence": 3},
+        {"text": "Horizon Tech Corp.", "entity_type": "PARTY_NAME"},
+        {"text": "Horizon", "entity_type": "PARTY_NAME", "occurrence": 3},
+        {"text": "ALS-2026-09", "entity_type": "CONTRACT_ID"}
+      ]
+    },
+    {
+      "id": "syn_05_ocr_noise_table",
+      "title": "Synthetic OCR/Table Contract (AR)",
+      "text": "| البند | القيمة |\n|---|---|\n| اسم المورد | شَرِكَةُ المَدَارِ لِلتَّقْنِيَةِ |\n| قيمة العرض | $12,500.00 |\n| رقم الحساب | 998877665544 |\n| الهاتف | 0551234567 |\n| البريد | billing@madar-tech.example |\n| السجل التجاري | 2050987654 |",
+      "entities": [
+        {"text": "$12,500.00", "entity_type": "AMOUNT"},
+        {"text": "998877665544", "entity_type": "BANK_ACCOUNT"},
+        {"text": "0551234567", "entity_type": "PHONE"},
+        {"text": "billing@madar-tech.example", "entity_type": "EMAIL"},
+        {"text": "2050987654", "entity_type": "COMMERCIAL_REG"}
+      ]
+    },
+    {
+      "id": "syn_06_statutory_and_real_pii",
+      "title": "Synthetic Contract Mixing Statutory References with Real PII (AR)",
+      "text": "بموجب المرسوم الملكي رقم (م/128) وتاريخ 1440/11/13هـ بشأن نظام المنافسات.\nالعقود التي تتجاوز قيمتها التقديرية مئة مليون ريال تخضع لموافقة خاصة.\nالقيمة الفعلية لهذا العقد هي 320,000 ريال سعودي.\nرقم الهوية الوطنية للمفوض: 1098765432\nالبريد الرسمي: compliance@desert-cloud.example",
+      "entities": [
+        {"text": "320,000 ريال سعودي", "entity_type": "AMOUNT"},
+        {"text": "1098765432", "entity_type": "ID_NUMBER"},
+        {"text": "compliance@desert-cloud.example", "entity_type": "EMAIL"}
+      ]
+    },
+    {
+      "id": "syn_07_commercial_lease",
+      "title": "Synthetic Commercial Lease Agreement (AR)",
+      "text": "عقد إيجار تجاري رقم: L-2026-305\nالمؤجر: مجموعة الراشد العقارية\nالمستأجر: شركة البناء الحديث\nالأجرة السنوية: 240,000 ريال سعودي\nالتاريخ: 2026/05/01\nآيبان التحويل: SA0380000000608010167519\nهاتف المستأجر: ٠٥٥٩٨٧٦٥٤٣",
+      "entities": [
+        {"text": "L-2026-305", "entity_type": "CONTRACT_ID"},
+        {"text": "مجموعة الراشد العقارية", "entity_type": "PARTY_NAME"},
+        {"text": "شركة البناء الحديث", "entity_type": "PARTY_NAME"},
+        {"text": "240,000 ريال سعودي", "entity_type": "AMOUNT"},
+        {"text": "2026/05/01", "entity_type": "DATE"},
+        {"text": "SA0380000000608010167519", "entity_type": "IBAN"},
+        {"text": "٠٥٥٩٨٧٦٥٤٣", "entity_type": "PHONE"}
+      ]
+    },
+    {
+      "id": "syn_08_consulting_en",
+      "title": "Synthetic Consulting Agreement (EN)",
+      "text": "Agreement ID: CONS-7721\nCompany: Red Sea Advisory Group\nConsultant Email: advisor@redsea-adv.example\nRetainer Fee: EUR 18,750\nAccount Number: GB29NWBK60161331926819\nPhone: 00967-711234567\nPenalty Rate: 5%",
+      "entities": [
+        {"text": "CONS-7721", "entity_type": "CONTRACT_ID"},
+        {"text": "Red Sea Advisory Group", "entity_type": "PARTY_NAME"},
+        {"text": "advisor@redsea-adv.example", "entity_type": "EMAIL"},
+        {"text": "EUR 18,750", "entity_type": "AMOUNT"},
+        {"text": "GB29NWBK60161331926819", "entity_type": "IBAN"},
+        {"text": "00967-711234567", "entity_type": "PHONE"},
+        {"text": "5%", "entity_type": "PERCENTAGE"}
+      ]
+    },
+    {
+      "id": "syn_09_banking_facility",
+      "title": "Synthetic Banking Facility Notice (AR)",
+      "text": "الجهة الممولة: بنك التضامن التجاري\nالعميل: شركة الخليج للمعدات\nسجل تجاري رقم: 4030112233\nسقف التمويل: 1,500,000 دولار أمريكي\nرقم الحساب: 0045123987654\nنسبة العمولة: 2.5%\nللتواصل: finance@gulf-equip.example",
+      "entities": [
+        {"text": "بنك التضامن التجاري", "entity_type": "PARTY_NAME"},
+        {"text": "شركة الخليج للمعدات", "entity_type": "PARTY_NAME"},
+        {"text": "4030112233", "entity_type": "COMMERCIAL_REG"},
+        {"text": "1,500,000 دولار أمريكي", "entity_type": "AMOUNT"},
+        {"text": "0045123987654", "entity_type": "BANK_ACCOUNT"},
+        {"text": "2.5%", "entity_type": "PERCENTAGE"},
+        {"text": "finance@gulf-equip.example", "entity_type": "EMAIL"}
+      ]
+    },
+    {
+      "id": "syn_10_procurement_po",
+      "title": "Synthetic Procurement Purchase Order (AR/EN)",
+      "text": "أمر شراء / Contract No.: PO-2026-512\nالطرف الأول: شركة الوادي الذكي\nالطرف الثاني: Starlight Hardware Co.\nالمبلغ الإجمالي: 78,900 ريال يمني\nهاتف المتابعة: 781112233\nتاريخ التسليم: 15 يونيو 2026",
+      "entities": [
+        {"text": "PO-2026-512", "entity_type": "CONTRACT_ID"},
+        {"text": "شركة الوادي الذكي", "entity_type": "PARTY_NAME"},
+        {"text": "Starlight Hardware Co.", "entity_type": "PARTY_NAME"},
+        {"text": "78,900 ريال يمني", "entity_type": "AMOUNT"},
+        {"text": "781112233", "entity_type": "PHONE"},
+        {"text": "15 يونيو 2026", "entity_type": "DATE"}
+      ]
+    },
+    {
+      "id": "syn_11_employment_offer",
+      "title": "Synthetic Employment Offer (AR)",
+      "text": "عرض عمل\nالطرف الأول: شركة المدار السحابي\nرقم الهوية الوطنية: 1122334455\nالراتب الشهري: 14,500 ريال سعودي\nرقم الجوال: 0509988776\nالبريد الإلكتروني: hr@madar-cloud.example\nتاريخ المباشرة: 1 أغسطس 2026",
+      "entities": [
+        {"text": "شركة المدار السحابي", "entity_type": "PARTY_NAME"},
+        {"text": "1122334455", "entity_type": "ID_NUMBER"},
+        {"text": "14,500 ريال سعودي", "entity_type": "AMOUNT"},
+        {"text": "0509988776", "entity_type": "PHONE"},
+        {"text": "hr@madar-cloud.example", "entity_type": "EMAIL"},
+        {"text": "1 أغسطس 2026", "entity_type": "DATE"}
+      ]
+    },
+    {
+      "id": "syn_12_subcontract_maintenance",
+      "title": "Synthetic Maintenance Subcontract (AR)",
+      "text": "عقد صيانة من الباطن رقم: MNT-2026-77\nالمتعاقد: شركة اليمامة للهندسة\nقيمة العقد: خمسة وعشرون ألف دولار\nالدفع عبر آيبان: AE070331234567890123456\nرقم الجوال اليمني: 712345678\nغرامة التأخير: 10%",
+      "entities": [
+        {"text": "MNT-2026-77", "entity_type": "CONTRACT_ID"},
+        {"text": "شركة اليمامة للهندسة", "entity_type": "PARTY_NAME"},
+        {"text": "خمسة وعشرون ألف دولار", "entity_type": "VERBAL_AMOUNT"},
+        {"text": "AE070331234567890123456", "entity_type": "IBAN"},
+        {"text": "712345678", "entity_type": "PHONE"},
+        {"text": "10%", "entity_type": "PERCENTAGE"}
+      ]
+    },
+    {
+      "id": "syn_13_logistics_en_ar",
+      "title": "Synthetic Logistics Agreement (EN/AR)",
+      "text": "Vendor: Gulf Express Holdings\nCR No.: 3001998877\nFreight Fee: AED 9,200.50\nBilling Email: cargo@gulf-express.example\nContact: +971 50 123 4567\nتاريخ الانتهاء: 2027/01/31",
+      "entities": [
+        {"text": "Gulf Express Holdings", "entity_type": "PARTY_NAME"},
+        {"text": "3001998877", "entity_type": "COMMERCIAL_REG"},
+        {"text": "AED 9,200.50", "entity_type": "AMOUNT"},
+        {"text": "cargo@gulf-express.example", "entity_type": "EMAIL"},
+        {"text": "+971 50 123 4567", "entity_type": "PHONE"},
+        {"text": "2027/01/31", "entity_type": "DATE"}
+      ]
+    },
+    {
+      "id": "syn_14_saas_license",
+      "title": "Synthetic SaaS License Agreement (EN)",
+      "text": "Agreement No.: SAAS-2026-19\nClient: Crescent Data Bank\nAnnual Subscription: USD 36,000\nInvoice Contact: ap@crescent-data.example\nAccount No.: 884422110099\nEffective Date: 12 March 2026",
+      "entities": [
+        {"text": "SAAS-2026-19", "entity_type": "CONTRACT_ID"},
+        {"text": "Crescent Data Bank", "entity_type": "PARTY_NAME"},
+        {"text": "USD 36,000", "entity_type": "AMOUNT"},
+        {"text": "ap@crescent-data.example", "entity_type": "EMAIL"},
+        {"text": "884422110099", "entity_type": "BANK_ACCOUNT"},
+        {"text": "12 March 2026", "entity_type": "DATE"}
+      ]
+    },
+    {
+      "id": "syn_15_yemen_telecom_non_phone_guard",
+      "title": "Synthetic Contract Testing Phone vs Amount/CR Guards (AR)",
+      "text": "عقد تجهيز شبكات رقم: NET-2026-88\nالطرف الأول: شركة عدن للاتصالات\nقيمة التجهيز: 771234567 ريال يمني\nهاتف مدير المشروع: ٧٠٥٥٥٦٦٧٧\nبريد المشروع: net@aden-tel.example\nرقم الإقامة: 2233445566",
+      "entities": [
+        {"text": "NET-2026-88", "entity_type": "CONTRACT_ID"},
+        {"text": "شركة عدن للاتصالات", "entity_type": "PARTY_NAME"},
+        {"text": "771234567 ريال يمني", "entity_type": "AMOUNT"},
+        {"text": "٧٠٥٥٥٦٦٧٧", "entity_type": "PHONE"},
+        {"text": "net@aden-tel.example", "entity_type": "EMAIL"},
+        {"text": "2233445566", "entity_type": "ID_NUMBER"}
+      ]
+    }
+  ]
+}
