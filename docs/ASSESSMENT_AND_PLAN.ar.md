@@ -6,6 +6,12 @@
 >
 > تاريخ القياس المرجعي: 2026-12-27 · الاختبارات الحالية: **71 ناجحاً** (61 أصلية + 10 جديدة للتقييم) · Python 3.11+
 
+> **تحديث ما بعد الدمج (2026-12-27):** دُمجت 3 commits من `main` (تشخيصات OCR
+> ‏Fail-Closed، ‏`ollama_review_only`، حزمة synthetic) مع ميزات هذا الفرع دون إضعاف
+> أيٍّ منهما. الحالة الراهنة والأرقام المقاسة قبل/بعد في
+> `docs/STUDY_AND_EVALUATION_PLAN.ar.md` — الاختبارات اليوم **133 ناجحًا**، ونظام
+> التقييم موحّد في `src/sitr/eval.py` (سابقًا `evaluation.py` + ‏`eval.py` منفصلَين).
+
 ---
 
 ## 0. الخلاصة التنفيذية (اقرأ هذا فقط إن أردت الحكم)
@@ -43,7 +49,7 @@
 | `src/sitr/pseudonymizer.py` | رموز متسقة `[PARTY_1]` + فحص تسرّب بعد الإخفاء | تطبيع عربي ممتاز؛ إنجليزي أبسط |
 | `src/sitr/review_log.py` | سجل تصحيحات بشري (SQLite/JSONL، 4 أوضاع خصوصية) | أساس ذهب مستقبلي للضبط الدقيق |
 | `src/sitr/{api,cli}.py` + `static/app.js` | FastAPI + Typer + واجهة ويب (2478 سطر JS) | تخزين وثائق بالذاكرة (محلي فقط) |
-| `src/sitr/evaluation.py` | **جديد:** مقاييس CER/WER + P/R/F1 ذهبي + مقارنة تقارير | §8–§9 |
+| `src/sitr/eval.py` | **جديد:** مقاييس CER/WER + P/R/F1 ذهبي + مقارنة تقارير | §8–§9 |
 | `benchmarks/golden/v1/` | **جديد:** 8 حالات ذهبية، 50 كياناً مُعلّماً (EN/AR/مختلط + سلبيات صلبة) | مرجع القياس الأول |
 | `tests/` | 71 اختبار وحدة/تكامل (61 أصلية) | ممتازة كـ regression، صفر قياس جودة حتى اليوم |
 
@@ -328,12 +334,12 @@ sitr eval --dataset benchmarks/golden/v1 --fail-under-high-recall 0.90
 
 | التغيير | الملفات | الأثر المقاس |
 |---|---|---|
-| حزمة تقييم: محمّل ذهبي مُتحقق من الـ offsets، مقاييس CER/WER، P/R/F1 (Exact/Partial/لكل نوع/لكل حساسية)، مشغّل كشف + مشغّل OCR على أزواج، مقارنة تقارير | `src/sitr/evaluation.py` | الأساس التنفيذي لخطة §8 |
+| حزمة تقييم: محمّل ذهبي مُتحقق من الـ offsets، مقاييس CER/WER، P/R/F1 (Exact/Partial/لكل نوع/لكل حساسية)، مشغّل كشف + مشغّل OCR على أزواج، مقارنة تقارير | `src/sitr/eval.py` | الأساس التنفيذي لخطة §8 |
 | أمر CLI ‏`sitr eval` (جدول + JSON + ‏`--baseline` + بوابة `--fail-under-high-recall`) | `src/sitr/cli.py` | قياس وتسوير (gating) بأمر واحد |
 | مولّد مجموعة ذهبية v1 حتمي (8 حالات، 50 كياناً، EN/AR/مختلط، سلبيات صلبة) + البيانات المولّدة | `benchmarks/generate_golden.py`, `benchmarks/golden/v1/` | خط الأساسي في §5 |
 | إصلاح خريطة Privacy Filter (تصنيفات `private_*` الحقيقية) + دالة `entity_type_for_label` | `src/sitr/detectors/privacy_filter.py` | باك-إند EN الرئيسي كان يحوّل الكل إلى OTHER |
 | ‏Fail-Closed عند فراغ OCR (P0-3) | `src/sitr/pipeline.py` (+ تحديث اختبار) | ممسوح+افتراضي ⇒ خطأ صريح لا وثيقة فارغة «ناجحة» |
-| ‏10 اختبارات جديدة (مقاييس، سلامة الذهبي، خط الأساسي، خريطة التصنيفات، Partial مقابل Exact) | `tests/test_evaluation.py` | المجموع **71 passed** |
+| ‏10 اختبارات جديدة (مقاييس، سلامة الذهبي، خط الأساسي، خريطة التصنيفات، Partial مقابل Exact) | `tests/test_eval_golden.py` | المجموع **71 passed** |
 | خطوة CI: تشغيل `sitr eval` للتأكد من سلامة المسار على كل PR | `.github/workflows/ci.yml` | — |
 
 أوامر التحقق:
