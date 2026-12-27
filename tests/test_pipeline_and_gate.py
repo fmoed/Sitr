@@ -58,10 +58,12 @@ def test_pdf_ingestion_with_pypdfium_backend(tmp_path: Path) -> None:
 
     pipeline = SitrPipeline(_make_settings(tmp_path, ocr_backend="pypdfium"))
     # Rasterized Pillow PDF has no embedded glyph layer: the text-layer-only
-    # backend must fail closed ("extracted no text" RuntimeError) instead of
-    # silently producing an empty, gate-passing document.
-    with pytest.raises((ValueError, RuntimeError), match="no embedded text layer"):
-        pipeline.ingest_file(pdf_path)
+    # backend reports the page as unreadable and the export gate fails closed
+    # instead of silently producing an empty, gate-passing document.
+    doc = pipeline.ingest_file(pdf_path)
+    assert doc.unreadable_pages == [1]
+    with pytest.raises(SecurityGateError):
+        pipeline.export_redacted(doc)
 
 
 def test_consistent_pseudonymization_for_repeated_entities(tmp_path: Path) -> None:

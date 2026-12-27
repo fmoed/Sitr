@@ -103,13 +103,18 @@ def redact(
         raise typer.Exit(code=2) from exc
     console.print(f"Found [bold]{len(doc.spans)}[/bold] candidate spans.")
 
+    if doc.ocr_warnings:
+        for warning in doc.ocr_warnings:
+            console.print(f"[bold yellow]OCR Warning:[/bold yellow] {warning}")
+
     try:
         output = pipeline.export_redacted(doc, force=force)
     except SecurityGateError as exc:
         # No output/mapping files are written on gate rejection.
         console.print(f"[bold red]Security Gate blocked export:[/bold red] {exc}\n"
                       "Resolve REVIEW spans / leak warnings in the Web UI (`sitr serve`) "
-                      "and export again; `--force` cannot override the gate.")
+                      "and export again; for scanned/unreadable pages re-run with "
+                      "`--ocr docling` or `--ocr ollama_vlm`. `--force` cannot override the gate.")
         raise typer.Exit(code=2) from exc
 
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -187,31 +192,38 @@ def check_env() -> None:
 
 @cli.command("eval")
 def evaluate(
-    dataset: Annotated[Path, typer.Option("--dataset", help="Detection golden dir (JSON cases) or OCR pairs dir (--suite ocr).")] = Path("benchmarks/golden/v1"),
+    dataset: Annotated[Path, typer.Option("--dataset", "-d", help="Synthetic contracts JSON file (default), golden-set directory (JSON cases), or OCR pairs dir with --suite ocr.")] = Path("eval/synthetic_contracts.json"),
     suite: Annotated[str, typer.Option("--suite", help="detection | ocr")] = "detection",
-    detectors: Annotated[str | None, typer.Option("--detectors", help="Comma-separated detectors (detection suite ablation).")] = None,
+    detectors: Annotated[str | None, typer.Option("--detectors", help="Comma-separated detectors override.")] = None,
     ocr_dir: Annotated[Path | None, typer.Option("--ocr-dir", help="OCR pairs dir: <name>.input.* + <name>.ref.md (implies --suite ocr).")] = None,
-    out: Annotated[Path | None, typer.Option("--out", "-o", help="Write JSON report here.")] = None,
-    baseline: Annotated[Path | None, typer.Option("--baseline", help="Baseline JSON report to diff against (detection suite).")] = None,
-    fail_under_high_recall: Annotated[float | None, typer.Option("--fail-under-high-recall", help="Exit 1 if exact HIGH-sensitivity recall is below this.")] = None,
+    out: Annotated[Path | None, typer.Option("--out", "-o", "--json-out", help="Write JSON report here.")] = None,
+    baseline: Annotated[Path | None, typer.Option("--baseline", help="Baseline JSON report to diff against (golden detection only).")] = None,
+    min_high_risk_recall: Annotated[float | None, typer.Option("--min-high-risk-recall", help="Exit 1 if high-risk recall is below this (synthetic: any-overlap high-risk recall; golden: exact HIGH-sensitivity recall).")] = None,
+    fail_under_high_recall: Annotated[float | None, typer.Option("--fail-under-high-recall", help="Alias of --min-high-risk-recall.")] = None,
     fail_under_f1: Annotated[float | None, typer.Option("--fail-under-f1", help="Exit 1 if exact F1 is below this.")] = None,
     fail_under_recall: Annotated[float | None, typer.Option("--fail-under-recall", help="Exit 1 if exact overall recall is below this.")] = None,
 ) -> None:
-    """Score detectors/OCR on the frozen golden set (see docs/ASSESSMENT_AND_PLAN.ar.md)."""
-    from sitr.detectors import build_detectors
-    from sitr.evaluation import (
-        compare_reports,
-        discover_ocr_pairs,
-        load_golden_cases,
-        run_detection_eval,
-        run_ocr_eval,
-        write_report,
-    )
-    from sitr.ocr import build_ocr_backend
+    """Score detectors/OCR: synthetic contracts, frozen golden set, or OCR pairs.
 
-    settings = _build_settings(detectors=detectors)
-    report: dict = {}
+    Dataset dispatch: a JSON file runs the synthetic-contract harness; a
+    directory runs the frozen golden set. All gate failures are reported
+    together and exit with code 1 (report JSON is still written first).
+    """
+    if ocr_dir is None and not dataset.exists():
+        console.print(f"[bold red]Dataset not found:[/bold red] {dataset}")
+        raise typer.Exit(code=1)
+    if ocr_dir is not None and not ocr_dir.exists():
+        console.print(f"[bold red]OCR pairs dir not found:[/bold red] {ocr_dir}")
+        raise typer.Exit(code=1)
+
+    settings = _build_settings(detectors=detectors, review_log_mode="off")
+    high_gate_candidates = [v for v in (min_high_risk_recall, fail_under_high_recall) if v is not None]
+    high_gate = max(high_gate_candidates) if high_gate_candidates else None
+
     if ocr_dir is not None or suite == "ocr":
+        from sitr.evaluation import discover_ocr_pairs, run_ocr_eval, write_report
+        from sitr.ocr import build_ocr_backend
+
         pairs = discover_ocr_pairs(ocr_dir or dataset)
         report = run_ocr_eval(pairs, build_ocr_backend(settings))
         table = Table(title=f"OCR eval — CER {report['mean_cer']} | WER {report['mean_wer']} | empty_rate {report['empty_rate']}")
@@ -222,7 +234,15 @@ def evaluate(
         for case in report["cases"]:
             table.add_row(case["case_id"], str(case["cer"]), str(case["wer"]), str(case["empty"]))
         console.print(table)
-    else:
+        if out is not None:
+            write_report(report, out)
+            console.print(f"[bold green]Wrote eval report:[/bold green] {out}")
+        return
+
+    if dataset.is_dir():
+        from sitr.detectors import build_detectors
+        from sitr.evaluation import compare_reports, load_golden_cases, run_detection_eval, write_report
+
         cases = load_golden_cases(dataset)
         report = run_detection_eval(cases, build_detectors(settings))
         exact = report["exact"]
@@ -245,10 +265,10 @@ def evaluate(
             base = json.loads(baseline.read_text(encoding="utf-8"))
             console.print("[bold]Delta vs baseline:[/bold]", json.dumps(compare_reports(base, report), ensure_ascii=False))
         gate_failures: list[str] = []
-        if fail_under_high_recall is not None:
+        if high_gate is not None:
             high = report["recall_by_sensitivity_exact"].get("high")
-            if high is None or high < fail_under_high_recall:
-                gate_failures.append(f"HIGH-sensitivity recall {high} < required {fail_under_high_recall}")
+            if high is None or high < high_gate:
+                gate_failures.append(f"HIGH-sensitivity recall {high} < required {high_gate}")
         if fail_under_f1 is not None and exact["f1"] < fail_under_f1:
             gate_failures.append(f"exact F1 {exact['f1']} < required {fail_under_f1}")
         if fail_under_recall is not None and exact["recall"] < fail_under_recall:
@@ -258,10 +278,78 @@ def evaluate(
             if out is not None:
                 write_report(report, out)
             raise typer.Exit(code=1)
-    if out is not None:
-        write_report(report, out)
-        console.print(f"[bold green]Wrote eval report:[/bold green] {out}")
+        if out is not None:
+            write_report(report, out)
+            console.print(f"[bold green]Wrote eval report:[/bold green] {out}")
+        return
 
+    # Synthetic contracts JSON file (default dataset).
+    from sitr.eval import evaluate_dataset
+
+    if baseline is not None:
+        console.print("[yellow]--baseline is only supported for golden-dir datasets; ignoring.[/yellow]")
+    report = evaluate_dataset(dataset, settings=settings)
+
+    table = Table(
+        title=(
+            f"Sitr Eval — {report.contract_count} synthetic contracts "
+            f"(detectors: {', '.join(settings.detector_backends)})"
+        )
+    )
+    table.add_column("Entity Type", style="cyan")
+    table.add_column("Support", justify="right")
+    table.add_column("Exact P", justify="right")
+    table.add_column("Exact R", justify="right")
+    table.add_column("Exact F1", justify="right")
+    table.add_column("Overlap R", justify="right")
+    table.add_column("Missed", justify="right")
+
+    for row in report.per_entity:
+        missed_style = "red" if row.missed_any_overlap > 0 else "green"
+        table.add_row(
+            row.entity_type,
+            str(row.support),
+            f"{row.exact_precision:.3f}",
+            f"{row.exact_recall:.3f}",
+            f"{row.exact_f1:.3f}",
+            f"{row.overlap_recall:.3f}",
+            f"[{missed_style}]{row.missed_any_overlap}[/{missed_style}]",
+        )
+    console.print(table)
+
+    console.print(
+        f"[bold]Overall Exact:[/bold] P={report.exact_precision:.3f} | "
+        f"R={report.exact_recall:.3f} | F1={report.exact_f1:.3f} | "
+        f"Overlap R={report.overlap_recall:.3f}\n"
+        f"[bold]High-Risk Recall:[/bold] {report.high_risk_detected}/{report.high_risk_support} "
+        f"({report.high_risk_recall:.3f}) | Leak Rate: {report.high_risk_leak_rate:.3f}"
+    )
+
+    if report.missed_high_risk:
+        console.print("[yellow]Missed high-risk entities:[/yellow]")
+        for item in report.missed_high_risk:
+            console.print(f"  - [{item['contract_id']}] {item['entity_type']}: {item['text']}")
+
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(
+            json.dumps(report.to_dict(), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        console.print(f"[green]Saved eval report JSON:[/green] {out}")
+
+    gate_failures = []
+    if high_gate is not None and report.high_risk_recall < high_gate:
+        gate_failures.append(f"high-risk recall {report.high_risk_recall:.3f} < required {high_gate:.3f}")
+    if fail_under_f1 is not None and report.exact_f1 < fail_under_f1:
+        gate_failures.append(f"exact F1 {report.exact_f1:.3f} < required {fail_under_f1:.3f}")
+    if fail_under_recall is not None and report.exact_recall < fail_under_recall:
+        gate_failures.append(f"exact recall {report.exact_recall:.3f} < required {fail_under_recall:.3f}")
+    if gate_failures:
+        console.print(
+            f"[bold red]Eval threshold failed:[/bold red] " + "; ".join(gate_failures)
+        )
+        raise typer.Exit(code=1)
 
 @cli.command("export-corrections")
 def export_corrections(

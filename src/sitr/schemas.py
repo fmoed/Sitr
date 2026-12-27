@@ -164,6 +164,8 @@ class DocumentState(BaseModel):
     detector_backends: list[str]
     decision_backend: str
     created_at: str
+    unreadable_pages: list[int] = Field(default_factory=list)
+    ocr_warnings: list[str] = Field(default_factory=list)
 
 
 ReviewEventType = Literal[
@@ -202,3 +204,5 @@ class RedactionOutput(BaseModel):
     unresolved_review_count: int = 0
     gate_passed: bool = True
     leak_warnings: list[str] = Field(default_factory=list)
+    unreadable_pages: list[int] = Field(default_factory=list)
+    ocr_warnings: list[str] = Field(default_factory=list)

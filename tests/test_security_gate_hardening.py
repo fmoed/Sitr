@@ -237,22 +237,33 @@ class TestEmptyAndScannedFailClosed:
             pipeline.export_redacted(doc, force=True)
         assert exc_info.value.reason == "empty"
 
-    def test_pypdfium_backend_rejects_scanned_pdf_without_text_layer(
+    def test_pypdfium_backend_flags_scanned_pdf_without_text_layer(
         self, tmp_path: Path
     ) -> None:
         generator = _load_pdf_generator()
         pdf_path = tmp_path / "scanned.pdf"
         generator.generate_pdf(pdf_path)  # rasterized: no glyph/text layer
-        with pytest.raises(RuntimeError, match="no embedded text layer"):
-            PyPdfiumOCR().extract_markdown(pdf_path)
+        # Diagnostics design (adopted from main): the backend reports the
+        # unreadable page instead of raising; the export gate then blocks.
+        result = PyPdfiumOCR().extract_with_diagnostics(pdf_path)
+        assert result.unreadable_pages == [1]
+        assert result.markdown == ""
+        assert PyPdfiumOCR().extract_markdown(pdf_path) == ""
 
-    def test_pipeline_rejects_scanned_pdf_with_pypdfium_backend(self, tmp_path: Path) -> None:
+    def test_pipeline_blocks_scanned_pdf_export_with_pypdfium_backend(self, tmp_path: Path) -> None:
         generator = _load_pdf_generator()
         pdf_path = tmp_path / "scanned.pdf"
         generator.generate_pdf(pdf_path)
         pipeline = SitrPipeline(_make_settings(tmp_path, ocr_backend="pypdfium"))
-        with pytest.raises((ValueError, RuntimeError), match="no embedded text layer"):
-            pipeline.ingest_file(pdf_path)
+        doc = pipeline.ingest_file(pdf_path)
+        assert doc.unreadable_pages == [1]
+        assert doc.ocr_warnings
+        with pytest.raises(SecurityGateError) as exc_info:
+            pipeline.export_redacted(doc)
+        assert exc_info.value.reason == "unreadable"
+        assert exc_info.value.unreadable_pages == [1]
+        with pytest.raises(SecurityGateError):
+            pipeline.export_redacted(doc, force=True)
 
     def test_pypdfium_extracts_born_digital_text_layer_pdf(self, tmp_path: Path) -> None:
         pdf_path = _write_text_layer_pdf(tmp_path / "digital.pdf", "john@example.com")

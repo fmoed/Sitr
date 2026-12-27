@@ -75,7 +75,20 @@ def _merged_same_type(spans: list[RawSpan], *, agreement_boost: float, max_confi
     for span in spans:
         if span.reason and span.reason not in reasons:
             reasons.append(span.reason)
-    forced = next((s.forced_decision for s in spans if s.forced_decision is not None), winner.forced_decision)
+    # Forced-decision propagation: explicit custom rules (top tier) always
+    # win their cluster. Otherwise only the winner's forced decision carries
+    # over — an advisory forced REVIEW from a weaker source (e.g. a
+    # review-only Ollama span capped at 0.74) must never demote a stronger
+    # structured span that won the merge.
+    custom_forced = [
+        s
+        for s in spans
+        if s.forced_decision is not None and source_priority(s.source) == 4
+    ]
+    if custom_forced:
+        forced = max(custom_forced, key=lambda s: s.confidence).forced_decision
+    else:
+        forced = winner.forced_decision
     return replace(
         winner,
         confidence=confidence,

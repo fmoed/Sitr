@@ -31,6 +31,9 @@ jobs:
       - name: Run pytest
         run: pytest -v
 
+      - name: Run synthetic eval benchmark
+        run: sitr eval --min-high-risk-recall 0.90
+
       - name: Golden evaluation gate (locked test split)
         # Thresholds derive from the batch-3 ablation with margin
         # (measured on benchmarks/golden/test: exact F1=0.9841, HIGH-recall=0.9583).

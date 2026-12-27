@@ -43,13 +43,12 @@ _SUPPORTED_EXTENSIONS: frozenset[str] = _TEXT_EXTENSIONS | frozenset(
 class SecurityGateError(Exception):
     """Raised when the Fail-Closed Security Gate rejects an export.
 
-    Rejection reasons (``reason`` attribute): unresolved ``REVIEW`` spans,
-    post-redaction ``leak_warnings``, or an empty document. There is
-    deliberately **no bypass**: ``export_redacted(..., force=True)`` used to
-    skip the REVIEW check and ignore leak warnings, which let a caller
-    export unreviewed or demonstrably leaking output with one flag. The
-    ``force`` parameter is now accepted only for API compatibility and is
-    always ignored (with a warning) — resolve spans in the review UI.
+    Rejection reasons (``reason`` attribute): unresolved ``REVIEW`` spans
+    (``review``), post-redaction ``leak_warnings`` (``leak``), scanned/
+    unreadable PDF pages with no text layer (``unreadable``), or an empty
+    document (``empty``). There is deliberately **no bypass**:
+    ``export_redacted(..., force=True)`` is accepted only for API
+    compatibility and is always ignored (with a warning).
     """
 
     def __init__(
@@ -57,30 +56,42 @@ class SecurityGateError(Exception):
         unresolved_count: int = 0,
         message: str | None = None,
         *,
+        unreadable_pages: list[int] | None = None,
         leak_warnings: list[str] | None = None,
-        reason: str = "review",
+        reason: str | None = None,
     ) -> None:
         self.unresolved_count = int(unresolved_count)
-        self.leak_warnings: list[str] = list(leak_warnings or [])
+        self.unreadable_pages = list(unreadable_pages) if unreadable_pages else []
+        self.leak_warnings = list(leak_warnings) if leak_warnings else []
+        if reason is None:
+            if self.leak_warnings:
+                reason = "leak"
+            elif self.unreadable_pages:
+                reason = "unreadable"
+            else:
+                reason = "review"
         self.reason = reason
         if message is None:
-            if reason == "leak":
-                message = (
-                    "Security gate blocked export: post-redaction leak scan found "
-                    f"{len(self.leak_warnings)} residual sensitive value(s): "
+            parts: list[str] = []
+            if unresolved_count > 0:
+                parts.append(
+                    f"{unresolved_count} unresolved REVIEW span(s) require human decision"
+                )
+            if self.unreadable_pages:
+                pages_str = ", ".join(str(p) for p in self.unreadable_pages)
+                parts.append(
+                    f"scanned/unreadable PDF page(s) [{pages_str}] have no embedded text layer "
+                    "(enable --ocr docling or --ocr ollama_vlm)"
+                )
+            if self.leak_warnings:
+                parts.append(
+                    "post-redaction leak scan found residual sensitive value(s): "
                     + "; ".join(self.leak_warnings)
                 )
-            elif reason == "empty":
-                message = (
-                    "Security gate blocked export: document contains no text "
-                    "(empty input or failed OCR) — refusing to export an "
-                    "empty, gate-passing document."
-                )
-            else:
-                message = (
-                    f"Security gate blocked export: {self.unresolved_count} unresolved "
-                    "REVIEW span(s) require human decision before exporting."
-                )
+            if reason == "empty":
+                parts.append("document contains no text to export")
+            detail = "; ".join(parts) if parts else "security gate conditions not met"
+            message = f"Security gate blocked export: {detail}."
         super().__init__(message)
 
 
@@ -129,6 +140,9 @@ class SitrPipeline:
                 f"Supported types: {sorted(_SUPPORTED_EXTENSIONS)}"
             )
 
+        unreadable_pages: list[int] = []
+        ocr_warnings: list[str] = []
+
         if suffix in _TEXT_EXTENSIONS:
             ocr_used = PassthroughOCR().name
             raw_markdown = file_path.read_text(encoding="utf-8")
@@ -149,32 +163,30 @@ class SitrPipeline:
             else:
                 logger.info("Starting OCR for '%s' using backend '%s'.", file_path.name, ocr_used)
             t0 = time.perf_counter()
-            raw_markdown = self.ocr_backend.extract_markdown(file_path)
+            ocr_result = self.ocr_backend.extract_with_diagnostics(file_path)
+            raw_markdown = ocr_result.markdown
+            unreadable_pages = list(ocr_result.unreadable_pages)
+            ocr_warnings = list(ocr_result.warnings)
             if self.settings.clean_ocr_markdown:
                 raw_markdown = clean_extracted_markdown(raw_markdown)
-            if not raw_markdown.strip():
-                # Fail-closed: an empty extraction almost always means a
-                # scanned/image-only PDF was fed to a text-layer backend
-                # (the default `pypdfium`). Silently exporting an empty,
-                # gate-passing document would be a false sense of safety.
-                raise ValueError(
-                    f"OCR backend '{ocr_used}' produced no text for '{file_path.name}'. "
-                    "The file is likely a scanned/image-only PDF: install and "
-                    "enable a real OCR/VLM backend (SITR_OCR_BACKEND=docling "
-                    "or SITR_OCR_BACKEND=ollama_vlm), or supply Markdown/text."
-                )
+            if ocr_warnings:
+                for warning in ocr_warnings:
+                    logger.warning("%s", warning)
             logger.info(
-                "Completed OCR for '%s' using backend '%s' in %.2fs (%d chars).",
+                "Completed OCR for '%s' using backend '%s' in %.2fs (%d chars, %d unreadable page(s)).",
                 file_path.name,
                 ocr_used,
                 time.perf_counter() - t0,
                 len(raw_markdown),
+                len(unreadable_pages),
             )
 
         return self._build_document_state(
             raw_markdown=raw_markdown,
             filename=file_path.name,
             ocr_backend_name=ocr_used,
+            unreadable_pages=unreadable_pages,
+            ocr_warnings=ocr_warnings,
         )
 
     def ingest_markdown(self, text: str, filename: str = "input.md") -> DocumentState:
@@ -192,17 +204,26 @@ class SitrPipeline:
         filename: str,
         ocr_backend_name: str,
         doc_id: str | None = None,
+        unreadable_pages: list[int] | None = None,
+        ocr_warnings: list[str] | None = None,
     ) -> DocumentState:
         if not raw_markdown or not raw_markdown.strip():
-            # Fail-closed: an empty/whitespace-only document (empty text
-            # file, blank paste, or OCR that produced nothing) must never
-            # become a zero-span document that passes the export gate.
-            raise ValueError(
-                f"Input document '{filename}' contains no text (empty input "
-                "or OCR produced no text). If this is a scanned/image-only "
-                "PDF, enable a real OCR/VLM backend "
-                "(SITR_OCR_BACKEND=docling or SITR_OCR_BACKEND=ollama_vlm)."
-            )
+            if unreadable_pages:
+                # Scanned/image-only PDF: keep the document state (including
+                # the unreadable-page list) so the export gate rejects it
+                # with a precise SecurityGateError naming the pages, instead
+                # of a generic ingest failure.
+                pass
+            else:
+                # Fail-closed: an empty/whitespace-only document (empty text
+                # file, blank paste, or OCR that produced nothing) must never
+                # become a zero-span document that passes the export gate.
+                raise ValueError(
+                    f"Input document '{filename}' contains no text (empty input "
+                    "or OCR produced no text). If this is a scanned/image-only "
+                    "PDF, enable a real OCR/VLM backend "
+                    "(SITR_OCR_BACKEND=docling or SITR_OCR_BACKEND=ollama_vlm)."
+                )
         raw_spans: list[RawSpan] = []
         for detector in self.detectors:
             detected = detector.detect(raw_markdown)
@@ -232,6 +253,8 @@ class SitrPipeline:
             detector_backends=list(self.settings.detector_backends),
             decision_backend=self.settings.decision_backend,
             created_at=datetime.now(timezone.utc).isoformat(),
+            unreadable_pages=list(unreadable_pages) if unreadable_pages else [],
+            ocr_warnings=list(ocr_warnings) if ocr_warnings else [],
         )
 
     def reanalyze_document(
@@ -246,6 +269,8 @@ class SitrPipeline:
             filename=doc.filename,
             ocr_backend_name=doc.ocr_backend,
             doc_id=doc.doc_id,
+            unreadable_pages=doc.unreadable_pages,
+            ocr_warnings=doc.ocr_warnings,
         )
         if not preserve_manual_spans:
             return rebuilt
@@ -389,24 +414,30 @@ class SitrPipeline:
         return updated_doc, event
 
     def export_redacted(self, doc: DocumentState, force: bool = False) -> RedactionOutput:
-        """Fail-closed export: pseudonymize REDACT spans and run post-redaction leak scan.
+        """Fail-closed export: block on unreadable pages, unresolved REVIEW,
+        empty documents, and post-redaction leaks, then pseudonymize.
 
         ``force`` is **deprecated and ignored**: it previously bypassed the
-        unresolved-REVIEW check and let callers ignore ``leak_warnings``,
-        i.e. export unreviewed or demonstrably leaking output. Both checks
-        now reject unconditionally — resolve REVIEW spans (human decision or
-        persistent policy) and eliminate every leak warning first.
+        unresolved-REVIEW check (and, in an earlier revision, the
+        unreadable-page check), letting callers export unreviewed or
+        partially-read output with one flag. Every rejection below is
+        unconditional now — switch OCR backend for scanned pages and resolve
+        REVIEW spans (human decision or persistent policy) first.
         """
         if force:
             logger.warning(
                 "export_redacted(force=True) called: the Fail-Closed Security "
-                "Gate cannot be bypassed; `force` is ignored and REVIEW/leak "
-                "rejection still applies."
+                "Gate cannot be bypassed; `force` is ignored and unreadable-"
+                "page/REVIEW/leak rejection still applies."
+            )
+        unreadable = list(doc.unreadable_pages)
+        unresolved = _count_unresolved_reviews(doc)
+        if unreadable:
+            raise SecurityGateError(
+                unresolved, unreadable_pages=unreadable, reason="unreadable"
             )
         if not doc.raw_markdown or not doc.raw_markdown.strip():
             raise SecurityGateError(reason="empty")
-
-        unresolved = _count_unresolved_reviews(doc)
         if unresolved > 0:
             raise SecurityGateError(unresolved, reason="review")
 
@@ -421,4 +452,6 @@ class SitrPipeline:
             unresolved_review_count=0,
             gate_passed=True,
             leak_warnings=[],
+            unreadable_pages=[],
+            ocr_warnings=list(doc.ocr_warnings),
         )

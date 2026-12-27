@@ -47,6 +47,7 @@ class SitrSettings(BaseSettings):
     # Ollama connection settings
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen2.5:7b"
+    ollama_review_only: bool = True
 
     # Decision thresholds
     redact_threshold: float = 0.85
@@ -135,6 +136,7 @@ class SitrSettings(BaseSettings):
             "laya_model": self.laya_model if self.decision_backend == "laya" else None,
             "ollama_base_url": self.ollama_base_url,
             "ollama_model": self.ollama_model,
+            "ollama_review_only": self.ollama_review_only,
             "redact_threshold": self.redact_threshold,
             "keep_threshold": self.keep_threshold,
             "review_log_enabled": self.review_log_enabled,

@@ -264,6 +264,30 @@ _BARE_MAGNITUDE_AMOUNT_RE = re.compile(
 )
 
 
+# Post-match guards preventing unformatted local phone digits from colliding with CR/invoice/amounts.
+_PHONE_PRECEDING_NON_PHONE_RE = re.compile(
+    r"(?:السجل\s+التجاري|سجل\s+تجاري|س\.ت\.?|رقم\s+الفاتورة|فاتورة\s+رقم|"
+    r"رقم\s+الهوية|رقم\s+الإقامة|رقم\s+البطاقة|رقم\s+الحساب|"
+    r"CR\s*(?:No\.?|Number|#)|Invoice\s*(?:No\.?|#)|Account\s*(?:No\.?|Number|#))"
+    r"[\s:：\-–#\*\`\|]*$",
+    re.IGNORECASE,
+)
+_PHONE_FOLLOWING_CURRENCY_RE = re.compile(rf"^\s*(?:{_CURRENCIES})\b", re.IGNORECASE)
+
+# Explicit contract alias definitions (AR & EN) for safe short-form party tracking.
+_EXPLICIT_ALIAS_AR_RE = re.compile(
+    r"(?:ويشار|يشار|المشار)\s+(?:إليها|اليها|إليه|اليه)"
+    r"(?:\s+(?:فيما\s+بعد|لاحقاً|لاحقا))?\s+بـ?\s*[\"\u201c\u201d«']([^\"\u201c\u201d»'\n]{3,40})[\"\u201c\u201d»']"
+)
+_EXPLICIT_ALIAS_EN_RE = re.compile(
+    r"hereinafter\s+(?:referred\s+to\s+as|called)\s+[\"\u201c\u201d']([A-Za-z0-9][A-Za-z0-9\-\s&]{2,39})[\"\u201c\u201d']",
+    re.IGNORECASE,
+)
+
+# English corporate legal-form abbreviations whose trailing dot is part of the entity name.
+_EN_CORP_DOT_SUFFIXES: tuple[str, ...] = ("Ltd.", "Inc.", "Corp.", "Co.", "Est.", "L.L.C.")
+
+
 def _is_template_placeholder(text: str) -> bool:
     stripped = text.strip()
     if not stripped:
@@ -309,8 +333,10 @@ _PATTERNS: list[tuple[str, re.Pattern[str], EntityType, float, int, str]] = [
     (
         "phone_intl",
         re.compile(
-            r"(?<!\w)(?:\+|00)(?:966|967|971|974|965|973|968|962|20|44|1)"
-            r"[\s\-]?\d[\d\s\-]{6,12}\d(?!\w)"
+            rf"(?<!{_DIGIT})(?:\+|00|٠٠)"
+            r"(?:966|967|971|974|965|973|968|962|20|44|1|"
+            r"٩٦٦|٩٦٧|٩٧١|٩٧٤|٩٦٥|٩٧٣|٩٦٨|٩٦٢|٢٠|٤٤|١)"
+            rf"[\s\-]?{_DIGIT}(?:[0-9\u0660-\u0669\s\-]{{6,14}}){_DIGIT}(?!{_DIGIT})"
         ),
         EntityType.PHONE,
         0.95,
@@ -319,7 +345,12 @@ _PATTERNS: list[tuple[str, re.Pattern[str], EntityType, float, int, str]] = [
     ),
     (
         "phone_local_gcc",
-        re.compile(r"(?<!\d)(?:05\d{8}|(?:77|73|71|70|78)\d{7})(?!\d)"),
+        re.compile(
+            rf"(?<!{_DIGIT})"
+            r"(?:(?:05|٠٥)[0-9\u0660-\u0669]{8}|"
+            r"(?:77|73|71|70|78|٧٧|٧٣|٧١|٧٠|٧٨)[0-9\u0660-\u0669]{7})"
+            rf"(?!{_DIGIT})"
+        ),
         EntityType.PHONE,
         0.90,
         0,
@@ -372,7 +403,7 @@ _PATTERNS: list[tuple[str, re.Pattern[str], EntityType, float, int, str]] = [
         "bank_account",
         re.compile(
             r"(?:رقم\s+الحساب|حساب\s+رقم|رقم\s+حساب|Account\s*(?:No\.?|Number|#)|Acct\.?\s*No\.?)"
-            r"[\s:：\-–#\*\`]*([A-Z0-9\-\s]{6,26}?)(?=[,\.\n\|،؛\)`\*])",
+            r"[\s:：\-–#\*\`\|]*([A-Z0-9\u0660-\u0669\-\s]{6,26}?)(?=[,\.\n\|،؛\)`\*])",
             re.IGNORECASE,
         ),
         EntityType.BANK_ACCOUNT,
@@ -384,7 +415,7 @@ _PATTERNS: list[tuple[str, re.Pattern[str], EntityType, float, int, str]] = [
         "bank_account_eol",
         re.compile(
             r"(?:رقم\s+الحساب|حساب\s+رقم|رقم\s+حساب|Account\s*(?:No\.?|Number|#)|Acct\.?\s*No\.?)"
-            r"[\s:：\-–#\*\`]*([A-Z0-9\-]{6,26})",
+            r"[\s:：\-–#\*\`\|]*([A-Z0-9\u0660-\u0669\-]{6,26})",
             re.IGNORECASE,
         ),
         EntityType.BANK_ACCOUNT,
@@ -396,7 +427,8 @@ _PATTERNS: list[tuple[str, re.Pattern[str], EntityType, float, int, str]] = [
         "commercial_reg",
         re.compile(
             r"(?:السجل\s+التجاري|سجل\s+تجاري|س\.ت\.?|CR\s*(?:No\.?|Number|#)|Commercial\s+Registration)"
-            r"[\s:：\-–#\*\`رقم]*([0-9\u0660-\u0669][0-9\u0660-\u0669\-]{4,18})",
+            r"(?:\s+(?:للطرف\s+(?:الأول|الاول|الثاني|الثالث)|الخاص\s+ب[^\n\d:：\|]{1,20}))?"
+            r"[\s:：\-–#\*\`\|رقم]*([0-9\u0660-\u0669][0-9\u0660-\u0669\-]{4,18})",
             re.IGNORECASE,
         ),
         EntityType.COMMERCIAL_REG,
@@ -478,6 +510,19 @@ _PATTERNS: list[tuple[str, re.Pattern[str], EntityType, float, int, str]] = [
         1,
         "Arabic organization/company name",
     ),
+    (
+        "party_company_en",
+        re.compile(
+            r"\b([A-Z][A-Za-z0-9&'\-]*(?:\s+[A-Z][A-Za-z0-9&'\-]*){0,4}"
+            r"\s+(?:L\.L\.C\.|LLC|Ltd\.|Ltd|Limited|Inc\.|Inc|Corp\.|Corp|Corporation|"
+            r"Co\.|LLP|Holdings|Group|Est\.|Establishment|Bank))"
+            r"(?=[\s,;:\)\]\|\n]|$|\.(?:\s|$))"
+        ),
+        EntityType.PARTY_NAME,
+        0.84,
+        1,
+        "English organization/company name",
+    ),
 ]
 
 
@@ -502,17 +547,41 @@ class ArabicRegexDetector(Detector):
                 while start < end and text[start] in " \t\r\n*":
                     start += 1
                 while end > start and text[end - 1] in " \t\r\n*،؛.:-–":
+                    # Keep the trailing dot on English corporate suffixes (e.g., "Ltd.", "Inc.").
+                    if (
+                        text[end - 1] == "."
+                        and pat_name in ("party_company_en", "party_role_label")
+                        and text[start:end].endswith(_EN_CORP_DOT_SUFFIXES)
+                    ):
+                        break
                     end -= 1
+                # Include an immediately following dot when a role label stopped before "Ltd." / "Inc." etc.
+                if (
+                    pat_name == "party_role_label"
+                    and end < len(text)
+                    and text[end] == "."
+                    and text[start : end + 1].endswith(_EN_CORP_DOT_SUFFIXES)
+                ):
+                    end += 1
                 cleaned = text[start:end]
                 if not cleaned or len(cleaned) < 2:
                     continue
+
+                # Guard unformatted local phone digits against CR/invoice/ID labels and currency amounts.
+                if pat_name == "phone_local_gcc":
+                    preceding_phone_ctx = text[max(0, start - 35) : start]
+                    following_phone_ctx = text[end : min(len(text), end + 20)]
+                    if _PHONE_PRECEDING_NON_PHONE_RE.search(preceding_phone_ctx):
+                        continue
+                    if _PHONE_FOLLOWING_CURRENCY_RE.search(following_phone_ctx):
+                        continue
 
                 # Avoid matching bare single Arabic words with no substance for party_company_prefix.
                 if pat_name == "party_company_prefix" and len(cleaned.split()) < 2:
                     continue
 
                 # Skip bracketed template placeholders & generic public/role labels.
-                if pat_name in ("party_role_label", "party_company_prefix"):
+                if pat_name in ("party_role_label", "party_company_prefix", "party_company_en"):
                     if _is_template_placeholder(cleaned) or _is_generic_party(cleaned):
                         continue
 
@@ -563,8 +632,8 @@ class ArabicRegexDetector(Detector):
 
         # Propagate exact matches of high-confidence PARTY_NAME spans (length >= 6) across
         # the document so repeated references are consistently caught and pseudonymized.
-        party_names = {
-            sp.text: sp.confidence
+        party_names: dict[str, tuple[float, str]] = {
+            sp.text: (sp.confidence, "Repeated contract party name")
             for sp in deduped
             if sp.entity_type == EntityType.PARTY_NAME
             and len(sp.text) >= 6
@@ -572,9 +641,23 @@ class ArabicRegexDetector(Detector):
             and not _is_generic_party(sp.text)
             and not _is_template_placeholder(sp.text)
         }
+
+        # Extract explicitly defined contract aliases (e.g., ويشار إليها بـ "النور" / hereinafter referred to as "Falcon").
+        # Always propagate aliases at review confidence (0.75) so a human confirms short-form matches.
+        for alias_re in (_EXPLICIT_ALIAS_AR_RE, _EXPLICIT_ALIAS_EN_RE):
+            for m in alias_re.finditer(text):
+                alias = m.group(1).strip().strip(".,;:")
+                if (
+                    len(alias) >= 3
+                    and not _is_generic_party(alias)
+                    and not _is_template_placeholder(alias)
+                    and alias not in party_names
+                ):
+                    party_names[alias] = (0.75, "Defined contract party alias — review")
+
         if party_names:
             propagated: list[RawSpan] = list(deduped)
-            for name, conf in party_names.items():
+            for name, (conf, prop_reason) in party_names.items():
                 search_from = 0
                 while True:
                     idx = text.find(name, search_from)
@@ -595,7 +678,7 @@ class ArabicRegexDetector(Detector):
                                 entity_type=EntityType.PARTY_NAME,
                                 source=self.name,
                                 confidence=conf,
-                                reason="Repeated contract party name",
+                                reason=prop_reason,
                             )
                         )
                     search_from = end_idx

@@ -582,31 +582,35 @@ def create_app(settings: SitrSettings | None = None) -> FastAPI:
             # decisions (human overrides honored), unlike a raw scan of
             # span.decision which miscounts overridden REVIEW spans.
             unresolved = exc.unresolved_count
+            unreadable = list(exc.unreadable_pages) or list(doc.unreadable_pages)
+            detail_parts_ar: list[str] = []
             if exc.reason == "leak":
-                detail = (
-                    "بوابة الأمان مغلقة: فحص التسرب بعد الإخفاء وجد قيماً حساسة متبقية في المخرج. "
-                    f"Security Gate blocked export: post-redaction leak scan found "
-                    f"{len(exc.leak_warnings)} residual sensitive value(s); `--force` cannot override."
+                detail_parts_ar.append(
+                    "فحص التسرب بعد الإخفاء وجد قيماً حساسة متبقية في المخرج"
                 )
             elif exc.reason == "empty":
-                detail = (
-                    "بوابة الأمان مغلقة: الوثيقة فارغة. "
-                    "Security Gate blocked export: document contains no text."
-                )
+                detail_parts_ar.append("الوثيقة فارغة")
             else:
-                detail = (
-                    f"بوابة الأمان مغلقة: يوجد {unresolved} عناصر قيد المراجعة لم تُحسم بعد. "
-                    f"Security Gate blocked export: {unresolved} unresolved REVIEW span(s) remain; "
-                    "`force` cannot override."
-                )
+                if unresolved > 0:
+                    detail_parts_ar.append(
+                        f"يوجد {unresolved} عناصر قيد المراجعة لم تُحسم بعد"
+                    )
+                if unreadable:
+                    pages_str = ", ".join(str(p) for p in unreadable)
+                    detail_parts_ar.append(
+                        f"توجد صفحات ممسوحة/بلا نص ({pages_str}) تتطلب تفعيل docling أو ollama_vlm"
+                    )
+            ar_detail = " و".join(detail_parts_ar) if detail_parts_ar else "تعذر اجتياز بوابة الأمان"
             return JSONResponse(
                 status_code=409,
                 content={
-                    "detail": detail,
+                    "detail": f"بوابة الأمان مغلقة: {ar_detail}. {exc}",
                     "error": str(exc),
                     "reason": exc.reason,
                     "unresolved_review_count": unresolved,
-                    "leak_warnings": exc.leak_warnings,
+                    "unreadable_pages": unreadable,
+                    "ocr_warnings": list(doc.ocr_warnings),
+                    "leak_warnings": list(exc.leak_warnings),
                     "gate_passed": False,
                 },
             )

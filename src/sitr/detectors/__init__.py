@@ -30,6 +30,7 @@ def build_detectors(settings: SitrSettings) -> list[Detector]:
                 OllamaDetector(
                     base_url=settings.ollama_base_url,
                     model=settings.ollama_model,
+                    review_only=settings.ollama_review_only,
                 )
             )
         elif key == "presidio":

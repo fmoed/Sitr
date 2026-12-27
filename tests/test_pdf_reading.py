@@ -12,7 +12,9 @@ from PIL import Image, ImageDraw
 
 from sitr.ocr.ollama_vlm import OllamaVLMOCR
 from sitr.ocr.orientation import deskew_image, estimate_skew_correction_degrees
-from sitr.ocr.pypdfium_ocr import PyPdfiumOCR, _ink_ratio
+from sitr.config import SitrSettings
+from sitr.ocr.pypdfium_ocr import PyPdfiumOCR
+from sitr.pipeline import SecurityGateError, SitrPipeline
 
 
 def _text_lines_image(width: int = 800, height: int = 1000, angle: float = 0.0) -> Image.Image:
@@ -75,25 +77,44 @@ def _write_mixed_pdf(path: Path) -> Path:
     return _write_pdf(path, objects)
 
 
-class TestInkDetection:
-    def test_blank_page_has_no_ink(self) -> None:
-        assert _ink_ratio(Image.new("RGB", (100, 100), "white")) == 0.0
+class TestScannedPageDiagnostics:
+    """Unreadable (scanned) pages surface via OCRExtractionResult diagnostics
+    and block the export gate — never silently dropped. (Adopted from main;
+    supersedes the earlier ink-render exception approach.)"""
 
-    def test_text_bars_have_ink(self) -> None:
-        assert _ink_ratio(_text_lines_image()) > 0.01
-
-
-class TestMixedPdfFailClosed:
-    def test_mixed_text_and_scanned_pages_rejected(self, tmp_path: Path) -> None:
+    def test_mixed_pdf_flags_only_scanned_page(self, tmp_path: Path) -> None:
         pdf_path = _write_mixed_pdf(tmp_path / "mixed.pdf")
-        with pytest.raises(RuntimeError, match="visible content but no embedded text layer"):
-            PyPdfiumOCR().extract_markdown(pdf_path)
+        result = PyPdfiumOCR().extract_with_diagnostics(pdf_path)
+        assert result.unreadable_pages == [2]
+        assert "john@example.com" in result.markdown
+        assert result.warnings
 
-    def test_blank_raster_pdf_rejected_as_no_text(self, tmp_path: Path) -> None:
+    def test_blank_raster_pdf_all_pages_unreadable(self, tmp_path: Path) -> None:
         pdf_path = tmp_path / "blank.pdf"
         Image.new("RGB", (400, 500), "white").save(str(pdf_path), format="PDF", resolution=72.0)
-        with pytest.raises(RuntimeError, match="extracted no text"):
-            PyPdfiumOCR().extract_markdown(pdf_path)
+        result = PyPdfiumOCR().extract_with_diagnostics(pdf_path)
+        assert result.unreadable_pages == [1]
+        assert result.markdown == ""
+
+    def test_mixed_pdf_export_blocked_even_with_force(self, tmp_path: Path) -> None:
+        pdf_path = _write_mixed_pdf(tmp_path / "mixed.pdf")
+        settings = SitrSettings(
+            ocr_backend="pypdfium",
+            detector_backends=["arabic_regex"],
+            review_log_enabled=False,
+            data_dir=tmp_path / "data",
+            policies_path=tmp_path / "policies.json",
+            custom_rules_path=tmp_path / "custom_rules.json",
+        )
+        pipeline = SitrPipeline(settings)
+        doc = pipeline.ingest_file(pdf_path)
+        assert doc.unreadable_pages == [2]
+        with pytest.raises(SecurityGateError) as exc_info:
+            pipeline.export_redacted(doc)
+        assert exc_info.value.unreadable_pages == [2]
+        assert exc_info.value.reason == "unreadable"
+        with pytest.raises(SecurityGateError):
+            pipeline.export_redacted(doc, force=True)
 
 
 class TestDeskew:

@@ -2,55 +2,68 @@
 
 from __future__ import annotations
 
-import logging
 from pathlib import Path
 
-from sitr.ocr.base import OCRBackend
+from sitr.ocr.base import OCRBackend, OCRExtractionResult
 
-logger = logging.getLogger(__name__)
-
-# Ink coverage above this fraction of a rendered page means the page has
-# visible content (mirrors the orientation module's insufficient-ink bound).
-_VISIBLE_CONTENT_INK_RATIO = 0.004
+_MIN_TEXT_NON_WS_CHARS = 30
+_MIN_IMAGE_COVERAGE_RATIO = 0.25
 
 
-def _ink_ratio(pil_image) -> float:
-    """Fraction of dark (<200 gray) pixels in a rendered page image."""
-    gray = pil_image.convert("L")
-    histogram = gray.histogram()
-    total = sum(histogram)
-    return sum(histogram[:200]) / total if total else 0.0
-
-
-def _rendered_page_has_visible_content(page, *, scale: float = 1.0) -> bool:
-    """True iff rendering this (text-less) page shows visible ink."""
-    bitmap = page.render(scale=scale)
+def _page_image_coverage(page: object, pdfium_raw: object | None) -> float:
+    """Estimate fraction of page area covered by embedded raster image objects."""
     try:
-        return _ink_ratio(bitmap.to_pil()) > _VISIBLE_CONTENT_INK_RATIO
-    except Exception:  # pragma: no cover - render failures are treated as unknown/blank
-        return False
+        page_w, page_h = page.get_size()  # type: ignore[attr-defined]
+        page_area = float(page_w) * float(page_h)
+        if page_area <= 0.0:
+            return 0.0
+    except Exception:
+        return 0.0
+
+    filter_arg = None
+    if pdfium_raw is not None:
+        image_type = getattr(pdfium_raw, "FPDF_PAGEOBJ_IMAGE", None)
+        if image_type is not None:
+            filter_arg = [image_type]
+
+    try:
+        objects = list(page.get_objects(filter=filter_arg))  # type: ignore[attr-defined]
+    except Exception:
+        return 0.0
+
+    if not objects:
+        return 0.0
+
+    total_img_area = 0.0
+    for obj in objects:
+        try:
+            left, bottom, right, top = obj.get_bounds()
+            area = max(0.0, float(right) - float(left)) * max(0.0, float(top) - float(bottom))
+            total_img_area += area
+        except Exception:
+            # Conservative fallback: if an image exists but bounds fail, treat as significant.
+            return 1.0
+
+    return min(1.0, total_img_area / page_area)
 
 
 class PyPdfiumOCR(OCRBackend):
-    """Extracts text pages from PDF files via pypdfium2.
+    """Extracts embedded text pages from PDF files via pypdfium2.
 
-    Fail-closed contract: this backend reads *embedded text layers only*.
-    A scanned/image-only PDF has no text layer, so extracting ``""`` would
-    silently produce an empty document downstream. Instead:
-
-    - zero-page PDFs and PDFs where **no** page has a text layer raise
-      ``RuntimeError`` directing the caller to a real OCR/VLM backend;
-    - individual pages without a text layer (blank or scanned pages in a
-      mixed document) are skipped with a loud warning naming the page, so
-      the gap is visible in logs instead of silently dropping content.
+    Detects scanned / image-only pages (low embedded text + large raster image
+    coverage) and returns them in ``OCRExtractionResult.unreadable_pages`` so
+    the security gate can fail closed instead of silently passing blank output.
     """
 
     name = "pypdfium"
 
     def extract_markdown(self, path: Path) -> str:
+        return self.extract_with_diagnostics(path).markdown
+
+    def extract_with_diagnostics(self, path: Path) -> OCRExtractionResult:
         suffix = path.suffix.lower()
         if suffix in {".md", ".txt"}:
-            return path.read_text(encoding="utf-8")
+            return OCRExtractionResult(markdown=path.read_text(encoding="utf-8"))
 
         try:
             import pypdfium2 as pdfium  # type: ignore[import-untyped]
@@ -60,65 +73,56 @@ class PyPdfiumOCR(OCRBackend):
                 "Install it with: pip install pypdfium2"
             ) from exc
 
+        try:
+            import pypdfium2.raw as pdfium_raw  # type: ignore[import-untyped]
+        except Exception:
+            pdfium_raw = None
+
         pdf = pdfium.PdfDocument(str(path))
         pages: list[str] = []
-        blank_pages: list[int] = []
-        scanned_pages: list[int] = []
+        unreadable_pages: list[int] = []
+        total_non_ws = 0
+        page_count = len(pdf)
+
         try:
-            total_pages = len(pdf)
-            for idx in range(total_pages):
+            for idx in range(page_count):
+                page_num = idx + 1
                 page = pdf[idx]
-                text = ""
-                has_visible_content = False
+                textpage = page.get_textpage()
                 try:
-                    textpage = page.get_textpage()
-                    try:
-                        text = textpage.get_text_range() or ""
-                    finally:
-                        textpage.close()
-                    if not text.strip():
-                        # Distinguish a genuinely blank page from a scanned
-                        # content page: the latter must NOT be skipped.
-                        has_visible_content = _rendered_page_has_visible_content(page)
+                    text = textpage.get_text_range() or ""
+                    non_ws_chars = len("".join(text.split()))
+                    total_non_ws += non_ws_chars
+
+                    if non_ws_chars < _MIN_TEXT_NON_WS_CHARS:
+                        coverage = _page_image_coverage(page, pdfium_raw)
+                        if coverage >= _MIN_IMAGE_COVERAGE_RATIO:
+                            unreadable_pages.append(page_num)
+
+                    if text.strip():
+                        pages.append(text.strip())
                 finally:
+                    textpage.close()
                     page.close()
-                if text.strip():
-                    pages.append(text.strip())
-                elif has_visible_content:
-                    scanned_pages.append(idx + 1)
-                else:
-                    blank_pages.append(idx + 1)
         finally:
             pdf.close()
 
-        if total_pages == 0:
-            raise RuntimeError(
-                f"PyPdfiumOCR: '{path.name}' contains no pages; nothing to extract."
+        # Fail closed if the entire PDF yielded zero extractable characters.
+        if page_count > 0 and total_non_ws == 0 and not unreadable_pages:
+            unreadable_pages = list(range(1, page_count + 1))
+
+        warnings: list[str] = []
+        if unreadable_pages:
+            pages_str = ", ".join(str(p) for p in unreadable_pages)
+            warnings.append(
+                f"PyPdfium found {len(unreadable_pages)} page(s) with missing or scanned-only "
+                f"text layer (pages: {pages_str}). Enable --ocr docling or --ocr ollama_vlm "
+                "to extract them."
             )
-        if scanned_pages:
-            raise RuntimeError(
-                f"PyPdfiumOCR: page(s) {scanned_pages} of '{path.name}' have visible "
-                "content but no embedded text layer (scanned/image-only pages). "
-                "Extracting only the text-layer pages would silently lose that "
-                "content — re-run with SITR_OCR_BACKEND=docling or "
-                "SITR_OCR_BACKEND=ollama_vlm so every page is OCR'd."
-            )
-        if blank_pages:
-            logger.warning(
-                "PyPdfiumOCR: %d/%d page(s) of '%s' are blank (no text layer, "
-                "no visible content) and were skipped: %s.",
-                len(blank_pages),
-                total_pages,
-                path.name,
-                blank_pages,
-            )
-        if not pages:
-            raise RuntimeError(
-                f"PyPdfiumOCR extracted no text from '{path.name}': the PDF has "
-                "no embedded text layer on any page (scanned/image-only PDF). "
-                "This backend cannot OCR scans — set "
-                "SITR_OCR_BACKEND=docling or SITR_OCR_BACKEND=ollama_vlm."
-            )
-        if len(pages) == 1:
-            return pages[0]
-        return "\n\n---\n\n".join(pages)
+
+        markdown = pages[0] if len(pages) == 1 else ("\n\n---\n\n".join(pages) if pages else "")
+        return OCRExtractionResult(
+            markdown=markdown,
+            unreadable_pages=unreadable_pages,
+            warnings=warnings,
+        )
