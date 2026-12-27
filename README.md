@@ -219,6 +219,7 @@ All test fixtures in `tests/` and `samples/` are 100% synthetic.
 ## Documentation & Community
 
 - [Research & Technical Architecture](docs/RESEARCH_AND_ARCHITECTURE.md)
+- [Assessment, English-Language Plan & Automatic Evaluation (دراسة وخطة تقييم)](docs/STUDY_AND_EVALUATION_PLAN.ar.md)
 - [Licenses & Tooling Matrix](docs/LICENSES.md)
 - [Roadmap](ROADMAP.md)
 - [Contributing Guide](CONTRIBUTING.md)

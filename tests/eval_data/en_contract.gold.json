@@ -1,0 +1,30 @@
+{
+  "document": "en_contract.md",
+  "language": "en",
+  "notes": "100% synthetic. Gold spans are text-based; repeated texts expand to all occurrences. VIN uses OTHER; passport/SSN use ID_NUMBER.",
+  "spans": [
+    {"text": "ACM-2026-8841", "type": "CONTRACT_ID"},
+    {"text": "12 March 2027", "type": "DATE"},
+    {"text": "Acme Industrial Holdings Ltd.", "type": "PARTY_NAME"},
+    {"text": "BrightPath Logistics LLC", "type": "PARTY_NAME"},
+    {"text": "James O'Brien", "type": "PERSON"},
+    {"text": "Sarah Mitchell", "type": "PERSON"},
+    {"text": "784-1980-1234567-1", "type": "ID_NUMBER"},
+    {"text": "XUK1234567", "type": "ID_NUMBER"},
+    {"text": "219-09-9999", "type": "ID_NUMBER"},
+    {"text": "1HGCM82633A004352", "type": "OTHER"},
+    {"text": "4401 Market Street, San Francisco, CA 94103", "type": "ADDRESS"},
+    {"text": "james.obrien@acme-holdings.com", "type": "EMAIL"},
+    {"text": "s.mitchell@brightpath.example", "type": "EMAIL"},
+    {"text": "+1 (415) 555-0132", "type": "PHONE"},
+    {"text": "+44 20 7946 0958", "type": "PHONE"},
+    {"text": "USD 1,250,000.00", "type": "AMOUNT"},
+    {"text": "one million two hundred fifty thousand US dollars", "type": "VERBAL_AMOUNT"},
+    {"text": "30%", "type": "PERCENTAGE"},
+    {"text": "70%", "type": "PERCENTAGE"},
+    {"text": "20%", "type": "PERCENTAGE"},
+    {"text": "GB29 NWBK 6016 1331 9268 19", "type": "IBAN"},
+    {"text": "55779911", "type": "BANK_ACCOUNT"},
+    {"text": "021000021", "type": "BANK_ACCOUNT"}
+  ]
+}

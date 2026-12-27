@@ -8,6 +8,17 @@ from sitr.detectors.base import Detector, RawSpan, deduplicate_spans
 from sitr.schemas import EntityType
 
 _LABEL_MAP: dict[str, EntityType] = {
+    # Actual `openai/privacy-filter` output labels (8 span classes; see
+    # docs/RESEARCH_AND_ARCHITECTURE.md §1.4). These MUST be checked first:
+    # without them every prediction silently degrades to EntityType.OTHER.
+    "PRIVATE_PERSON": EntityType.PERSON,
+    "PRIVATE_EMAIL": EntityType.EMAIL,
+    "PRIVATE_PHONE": EntityType.PHONE,
+    "PRIVATE_ADDRESS": EntityType.ADDRESS,
+    "PRIVATE_URL": EntityType.OTHER,
+    "PRIVATE_DATE": EntityType.DATE,
+    "ACCOUNT_NUMBER": EntityType.BANK_ACCOUNT,
+    "SECRET": EntityType.SECRET,
     "PERSON": EntityType.PERSON,
     "NAME": EntityType.PERSON,
     "PER": EntityType.PERSON,

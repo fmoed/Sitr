@@ -5,6 +5,15 @@ All notable changes to **Sitr (سِتر)** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Automatic evaluation harness:** `src/sitr/evaluation.py` (OCR CER/WER; span precision/recall/F1 strict + overlap per type; security leak-rate; review burden), gold fixtures for Arabic + English contracts under `tests/eval_data/`, the `scripts/run_eval.py` CLI (`detect` / `ocr` modes with quality gates), golden-dataset regression ratchet tests, and a full assessment study with an English-language improvement plan (`docs/STUDY_AND_EVALUATION_PLAN.ar.md`).
+
+### Fixed
+- **Privacy Filter label mapping:** map the model's real output labels (`private_person`, `private_email`, `account_number`, …) to Sitr entity types — previously every prediction silently degraded to `OTHER`.
+- **pypdfium scanned-PDF warning:** log an explicit warning when a PDF has no embedded text layer instead of returning empty Markdown silently.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

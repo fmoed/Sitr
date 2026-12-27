@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from sitr.ocr.base import OCRBackend
+
+logger = logging.getLogger(__name__)
 
 
 class PyPdfiumOCR(OCRBackend):
@@ -39,6 +42,16 @@ class PyPdfiumOCR(OCRBackend):
         finally:
             pdf.close()
 
-        if len(pages) <= 1:
-            return pages[0] if pages else ""
+        if not pages:
+            # Fail visibly (not silently empty): a scanned/image-only PDF has
+            # no embedded text layer for this backend to read.
+            logger.warning(
+                "pypdfium extracted no text from '%s': the PDF appears to be "
+                "scanned/image-only. Enable the 'docling' or 'ollama_vlm' OCR "
+                "backend (SITR_OCR_BACKEND) to transcribe it.",
+                path.name,
+            )
+            return ""
+        if len(pages) == 1:
+            return pages[0]
         return "\n\n---\n\n".join(pages)
