@@ -1,0 +1,67 @@
+{
+  "case_id": "en_identifiers",
+  "language": "en",
+  "tags": [
+    "identifiers",
+    "us-uk"
+  ],
+  "text": "Employee record for James Wilson.\n- US Passport: X1234567\n- Social Security Number: 123-45-6789\n- Date of birth: March 15, 1980\n- Payment card: ending 4111 1111 1111 1111\n- IBAN: GB29 NWBK 6016 1331 9268 19\n- Routing number: 021000021\n- Work phone (UK): +44 20 7946 0958\n",
+  "entities": [
+    {
+      "start": 20,
+      "end": 32,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 49,
+      "end": 57,
+      "entity_type": "ID_NUMBER",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 84,
+      "end": 95,
+      "entity_type": "ID_NUMBER",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 113,
+      "end": 127,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 151,
+      "end": 170,
+      "entity_type": "BANK_ACCOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 179,
+      "end": 206,
+      "entity_type": "IBAN",
+      "sensitivity": "high",
+      "form": "spaced"
+    },
+    {
+      "start": 225,
+      "end": 234,
+      "entity_type": "BANK_ACCOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 254,
+      "end": 270,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    }
+  ]
+}

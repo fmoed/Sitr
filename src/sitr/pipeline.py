@@ -122,6 +122,17 @@ class SitrPipeline:
             raw_markdown = self.ocr_backend.extract_markdown(file_path)
             if self.settings.clean_ocr_markdown:
                 raw_markdown = clean_extracted_markdown(raw_markdown)
+            if not raw_markdown.strip():
+                # Fail-closed: an empty extraction almost always means a
+                # scanned/image-only PDF was fed to a text-layer backend
+                # (the default `pypdfium`). Silently exporting an empty,
+                # gate-passing document would be a false sense of safety.
+                raise ValueError(
+                    f"OCR backend '{ocr_used}' produced no text for '{file_path.name}'. "
+                    "The file is likely a scanned/image-only PDF: install and "
+                    "enable a real OCR/VLM backend (SITR_OCR_BACKEND=docling "
+                    "or SITR_OCR_BACKEND=ollama_vlm), or supply Markdown/text."
+                )
             logger.info(
                 "Completed OCR for '%s' using backend '%s' in %.2fs (%d chars).",
                 file_path.name,

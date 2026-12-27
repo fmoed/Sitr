@@ -5,6 +5,16 @@ All notable changes to **Sitr (سِتر)** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Golden-set evaluation harness (`sitr eval`):** Frozen synthetic benchmark (`benchmarks/golden/v1/`, 8 cases / 50 entities EN+AR+mixed, deterministic generator) scoring detectors with exact/partial precision/recall/F1 per entity type and per sensitivity tier, plus OCR CER/WER/empty-rate on input/reference pairs; supports `--baseline` report diffs and CI gating via `--fail-under-high-recall`. Baseline for the default `arabic_regex` detector: P=1.00, R=0.46, HIGH-tier recall=0.50 (English PERSON/PARTY/ADDRESS coverage is the known gap).
+- **Assessment & English-production plan:** `docs/ASSESSMENT_AND_PLAN.ar.md` documents strengths, P0–P2 weaknesses, English gap matrix, research-backed OCR/NER choices, phased roadmap with numeric acceptance gates, and the full automatic-testing design.
+
+### Fixed
+- **Privacy Filter label map:** Native `private_person`/`private_email`/`account_number`/… labels now map to typed `EntityType`s instead of falling through to `OTHER`.
+- **Fail-closed empty OCR:** Feeding a scanned/image-only PDF to a text-layer backend now raises an explicit error (guiding to `docling`/`ollama_vlm`) instead of silently exporting an empty document.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

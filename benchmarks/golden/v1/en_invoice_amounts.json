@@ -1,0 +1,68 @@
+{
+  "case_id": "en_invoice_amounts",
+  "language": "en",
+  "tags": [
+    "amounts",
+    "verbal-en",
+    "dates"
+  ],
+  "text": "Invoice INV-1042 issued to Emily Chen of Microsoft Corporation.\n\nLine items total $125,000.00 plus £50,000, payable in writing as one hundred twenty-five thousand US dollars only. Late penalty: 2.5% per month. VAT rate 15% applies. Dated 15 March 2024.\n",
+  "entities": [
+    {
+      "start": 27,
+      "end": 37,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 41,
+      "end": 62,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 82,
+      "end": 93,
+      "entity_type": "AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 99,
+      "end": 106,
+      "entity_type": "AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 130,
+      "end": 173,
+      "entity_type": "VERBAL_AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 194,
+      "end": 198,
+      "entity_type": "PERCENTAGE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 219,
+      "end": 222,
+      "entity_type": "PERCENTAGE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 238,
+      "end": 251,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

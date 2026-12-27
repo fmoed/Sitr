@@ -1,0 +1,53 @@
+{
+  "case_id": "mixed_bilingual",
+  "language": "mixed",
+  "tags": [
+    "code-switching",
+    "rtl-ltr"
+  ],
+  "text": "تعاقدت Acme Corporation مع شركة النخبة بمبلغ 25,000.00 دولار، على أن يتواصل John Smith عبر john.smith@acme.example أو +967771234567 قبل 2024-01-15.\n",
+  "entities": [
+    {
+      "start": 7,
+      "end": 23,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 45,
+      "end": 60,
+      "entity_type": "AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 76,
+      "end": 86,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 91,
+      "end": 114,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 118,
+      "end": 131,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 136,
+      "end": 146,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

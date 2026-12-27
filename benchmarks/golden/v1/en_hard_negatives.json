@@ -1,0 +1,10 @@
+{
+  "case_id": "en_hard_negatives",
+  "language": "en",
+  "tags": [
+    "negatives",
+    "false-positive-guard"
+  ],
+  "text": "Article 5. The Contractor shall deliver 50 units within 30 days of signing.\nSection 3.2 of the specifications lists 12 months validity and a 5-year warranty.\nThe Client, the Vendor and the First Party agree as set out in Chapter 2.\nPage 10 of 42. Figure 7 shows 3 categories over 90 days.\n",
+  "entities": []
+}

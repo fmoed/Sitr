@@ -1,0 +1,54 @@
+{
+  "case_id": "en_obfuscated_forms",
+  "language": "en",
+  "tags": [
+    "forms",
+    "uk",
+    "verbal-en"
+  ],
+  "text": "Supplier: Northwind Traders Ltd, London. Contact MR. DAVID BROWN on 020 7946 0958 (no country code). Total agreed: EUR 1.5 million — written out as one million five hundred thousand euros. Postcode: SW1A 1AA.\n",
+  "entities": [
+    {
+      "start": 10,
+      "end": 31,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 49,
+      "end": 64,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "upper"
+    },
+    {
+      "start": 68,
+      "end": 81,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "partial"
+    },
+    {
+      "start": 115,
+      "end": 130,
+      "entity_type": "AMOUNT",
+      "sensitivity": "high",
+      "form": "partial"
+    },
+    {
+      "start": 148,
+      "end": 187,
+      "entity_type": "VERBAL_AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 199,
+      "end": 207,
+      "entity_type": "ADDRESS",
+      "sensitivity": "high",
+      "form": "clear"
+    }
+  ]
+}

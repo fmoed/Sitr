@@ -8,6 +8,17 @@ from sitr.detectors.base import Detector, RawSpan, deduplicate_spans
 from sitr.schemas import EntityType
 
 _LABEL_MAP: dict[str, EntityType] = {
+    # Native OpenAI Privacy Filter taxonomy (private_* / account_number).
+    # Without these keys every real model label fell through to OTHER, which
+    # the heuristic engine treats as review-prone instead of a typed span.
+    "PRIVATE_PERSON": EntityType.PERSON,
+    "PRIVATE_EMAIL": EntityType.EMAIL,
+    "PRIVATE_PHONE": EntityType.PHONE,
+    "PRIVATE_ADDRESS": EntityType.ADDRESS,
+    "PRIVATE_URL": EntityType.OTHER,
+    "PRIVATE_DATE": EntityType.DATE,
+    "ACCOUNT_NUMBER": EntityType.BANK_ACCOUNT,
+    # Generic aliases (other checkpoints / BIO variants).
     "PERSON": EntityType.PERSON,
     "NAME": EntityType.PERSON,
     "PER": EntityType.PERSON,
@@ -32,6 +43,14 @@ _LABEL_MAP: dict[str, EntityType] = {
     "API_KEY": EntityType.SECRET,
     "DATE": EntityType.DATE,
 }
+
+
+def entity_type_for_label(label: str) -> EntityType:
+    """Map a raw privacy-filter label (any casing / BIO prefix) to EntityType."""
+    cleaned = str(label).strip().upper()
+    for prefix in ("B-", "I-", "B_", "I_"):
+        cleaned = cleaned.removeprefix(prefix)
+    return _LABEL_MAP.get(cleaned, EntityType.OTHER)
 
 
 class PrivacyFilterDetector(Detector):
@@ -72,8 +91,7 @@ class PrivacyFilterDetector(Detector):
             if end <= start or end > len(text):
                 continue
             label = str(item.get("entity_group", item.get("entity", "OTHER"))).upper()
-            label = label.removeprefix("B-").removeprefix("I-")
-            entity_type = _LABEL_MAP.get(label, EntityType.OTHER)
+            entity_type = entity_type_for_label(label)
             score = float(item.get("score", 0.5))
             spans.append(
                 RawSpan(

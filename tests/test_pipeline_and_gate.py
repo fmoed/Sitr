@@ -57,12 +57,11 @@ def test_pdf_ingestion_with_pypdfium_backend(tmp_path: Path) -> None:
     assert pdf_path.exists() and pdf_path.stat().st_size > 0
 
     pipeline = SitrPipeline(_make_settings(tmp_path, ocr_backend="pypdfium"))
-    doc = pipeline.ingest_file(pdf_path)
-
-    assert doc.ocr_backend == "pypdfium"
-    assert doc.filename == pdf_path.name
-    # Rasterized Pillow PDF has no embedded glyph layer, so pypdfium yields a clean string.
-    assert isinstance(doc.raw_markdown, str)
+    # Rasterized Pillow PDF has no embedded glyph layer: the text-layer-only
+    # backend yields nothing, and ingestion must fail closed with a clear
+    # message instead of silently producing an empty, gate-passing document.
+    with pytest.raises(ValueError, match="produced no text"):
+        pipeline.ingest_file(pdf_path)
 
 
 def test_consistent_pseudonymization_for_repeated_entities(tmp_path: Path) -> None:

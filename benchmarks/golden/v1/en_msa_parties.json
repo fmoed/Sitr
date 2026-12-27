@@ -1,0 +1,82 @@
+{
+  "case_id": "en_msa_parties",
+  "language": "en",
+  "tags": [
+    "parties",
+    "contact",
+    "us-format"
+  ],
+  "text": "MASTER SERVICES AGREEMENT\n\nBetween Acme Corporation, represented by John Smith (Chief Executive Officer), and Globex Inc.. Effective date: January 15, 2024.\n\nNotice details — Email: john.smith@acme.example; Phone: +1 (415) 555-0132; Office: 123 Main Street, San Francisco, CA 94105.\n\nEach party shall notify Sarah Jones at sarah.jones@globex.example within 30 days. Contract reference: MSA-2024-087.\n",
+  "entities": [
+    {
+      "start": 35,
+      "end": 51,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 68,
+      "end": 78,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 110,
+      "end": 121,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 139,
+      "end": 155,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 182,
+      "end": 205,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 214,
+      "end": 231,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 241,
+      "end": 281,
+      "entity_type": "ADDRESS",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 308,
+      "end": 319,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 323,
+      "end": 349,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 386,
+      "end": 398,
+      "entity_type": "CONTRACT_ID",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

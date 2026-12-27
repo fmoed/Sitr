@@ -31,6 +31,9 @@ jobs:
       - name: Run pytest
         run: pytest -v
 
+      - name: Smoke-run golden evaluation harness
+        run: sitr eval --dataset benchmarks/golden/v1 --detectors arabic_regex
+
       - name: Inspect CLI environment check
         run: sitr check-env
 

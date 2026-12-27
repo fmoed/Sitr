@@ -38,8 +38,8 @@ This roadmap outlines completed capabilities, active priorities, and longer-term
 
 **Goal:** Close the loop between human-in-the-loop review and stronger open-weight Arabic & bilingual privacy models.
 
-- [ ] **Synthetic Bilingual PII Benchmark:** Publish an open, 100% synthetic Arabic/English contract benchmark measuring precision, recall, and OCR layout fidelity (inspired by KITAB-Bench).
-- [ ] **Detector & VLM Evaluation Harness:** Reproducible CLI benchmark comparing `arabic_regex`, `privacy_filter`, `laya`, and local Ollama VLMs/LLMs on recall, false-positive rate, and latency.
+- [x] **Synthetic Bilingual PII Benchmark (v1):** Frozen golden set under `benchmarks/golden/v1/` (8 cases / 50 entities, EN+AR+mixed, hard negatives) with generator in `benchmarks/generate_golden.py`. Grow to >=40 EN docs / >=600 entities before any English default ships — see `docs/ASSESSMENT_AND_PLAN.ar.md`.
+- [x] **Detector & VLM Evaluation Harness (MVP):** `sitr eval` (`src/sitr/evaluation.py`) scores detectors (exact/partial P/R/F1 per type & sensitivity tier) and OCR backends (CER/WER/empty-rate) on golden sets, diffs reports (`--baseline`), and gates CI (`--fail-under-high-recall`). Baseline for `arabic_regex`: exact P=1.00/R=0.46, HIGH-recall=0.50.
 - [ ] **Fine-Tuning Recipes:** Documented, Apache-2.0 training scripts using opt-in `overrides_only` / `full` JSONL correction exports to fine-tune lightweight local token classifiers and System 1 decision engines.
 - [ ] **Packaging & Distribution:** Official PyPI release, container image for air-gapped environments, and desktop/local-service packaging.
 

@@ -174,6 +174,75 @@ def check_env() -> None:
     console.print(pkg_table)
 
 
+@cli.command("eval")
+def evaluate(
+    dataset: Annotated[Path, typer.Option("--dataset", help="Detection golden dir (JSON cases) or OCR pairs dir (--suite ocr).")] = Path("benchmarks/golden/v1"),
+    suite: Annotated[str, typer.Option("--suite", help="detection | ocr")] = "detection",
+    detectors: Annotated[str | None, typer.Option("--detectors", help="Comma-separated detectors (detection suite ablation).")] = None,
+    ocr_dir: Annotated[Path | None, typer.Option("--ocr-dir", help="OCR pairs dir: <name>.input.* + <name>.ref.md (implies --suite ocr).")] = None,
+    out: Annotated[Path | None, typer.Option("--out", "-o", help="Write JSON report here.")] = None,
+    baseline: Annotated[Path | None, typer.Option("--baseline", help="Baseline JSON report to diff against (detection suite).")] = None,
+    fail_under_high_recall: Annotated[float | None, typer.Option("--fail-under-high-recall", help="Exit 1 if exact HIGH-sensitivity recall is below this.")] = None,
+) -> None:
+    """Score detectors/OCR on the frozen golden set (see docs/ASSESSMENT_AND_PLAN.ar.md)."""
+    from sitr.detectors import build_detectors
+    from sitr.evaluation import (
+        compare_reports,
+        discover_ocr_pairs,
+        load_golden_cases,
+        run_detection_eval,
+        run_ocr_eval,
+        write_report,
+    )
+    from sitr.ocr import build_ocr_backend
+
+    settings = _build_settings(detectors=detectors)
+    report: dict = {}
+    if ocr_dir is not None or suite == "ocr":
+        pairs = discover_ocr_pairs(ocr_dir or dataset)
+        report = run_ocr_eval(pairs, build_ocr_backend(settings))
+        table = Table(title=f"OCR eval — CER {report['mean_cer']} | WER {report['mean_wer']} | empty_rate {report['empty_rate']}")
+        table.add_column("Case", style="cyan")
+        table.add_column("CER")
+        table.add_column("WER")
+        table.add_column("Empty")
+        for case in report["cases"]:
+            table.add_row(case["case_id"], str(case["cer"]), str(case["wer"]), str(case["empty"]))
+        console.print(table)
+    else:
+        cases = load_golden_cases(dataset)
+        report = run_detection_eval(cases, build_detectors(settings))
+        exact = report["exact"]
+        table = Table(
+            title=(
+                f"Detection eval ({', '.join(report['detectors'])}) — "
+                f"P {exact['precision']} | R {exact['recall']} | F1 {exact['f1']} | "
+                f"gold {report['num_gold_entities']} | recall_by_sensitivity {report['recall_by_sensitivity_exact']}"
+            )
+        )
+        table.add_column("Type", style="cyan")
+        table.add_column("P")
+        table.add_column("R")
+        table.add_column("F1")
+        table.add_column("TP/FP/FN")
+        for name, m in report["per_type"].items():
+            table.add_row(name, str(m["precision"]), str(m["recall"]), str(m["f1"]), f"{m['tp']}/{m['fp']}/{m['fn']}")
+        console.print(table)
+        if baseline is not None:
+            base = json.loads(baseline.read_text(encoding="utf-8"))
+            console.print("[bold]Delta vs baseline:[/bold]", json.dumps(compare_reports(base, report), ensure_ascii=False))
+        if fail_under_high_recall is not None:
+            high = report["recall_by_sensitivity_exact"].get("high")
+            if high is None or high < fail_under_high_recall:
+                console.print(f"[bold red]HIGH-sensitivity recall {high} < required {fail_under_high_recall}[/bold red]")
+                if out is not None:
+                    write_report(report, out)
+                raise typer.Exit(code=1)
+    if out is not None:
+        write_report(report, out)
+        console.print(f"[bold green]Wrote eval report:[/bold green] {out}")
+
+
 @cli.command("export-corrections")
 def export_corrections(
     out: Annotated[Path, typer.Option("--out", "-o", help="Output JSONL path for fine-tuning corrections.")],

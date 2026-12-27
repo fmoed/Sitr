@@ -1,0 +1,96 @@
+{
+  "case_id": "ar_contract_core",
+  "language": "ar",
+  "tags": [
+    "tafqeet",
+    "eastern-numerals",
+    "gcc"
+  ],
+  "text": "اتفاقية بين شركة النخبة للتقنية المتقدمة ومؤسسة الأفق التجارية.\n- الهاتف: +966501234567\n- البريد: contracts@nokhba-tech.example\n- السجل التجاري: 1010456789\n- رقم الحساب: 123456789012\n- الآيبان: SA4420000001234567891234\n- القيمة: 185,500 ريال سعودي (مائة وخمسة وثمانون ألف وخمسمائة ريال سعودي فقط لا غير)\n- دفعة: ٤٥٬٠٠٠ ريال يمني\n- نسبة الضريبة 15% والتاريخ 22 ديسمبر 2026.\n",
+  "entities": [
+    {
+      "start": 12,
+      "end": 40,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 42,
+      "end": 62,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 74,
+      "end": 87,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 98,
+      "end": 127,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 145,
+      "end": 155,
+      "entity_type": "COMMERCIAL_REG",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 170,
+      "end": 182,
+      "entity_type": "BANK_ACCOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 194,
+      "end": 218,
+      "entity_type": "IBAN",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 229,
+      "end": 247,
+      "entity_type": "AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 249,
+      "end": 302,
+      "entity_type": "VERBAL_AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 312,
+      "end": 328,
+      "entity_type": "AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 344,
+      "end": 347,
+      "entity_type": "PERCENTAGE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 357,
+      "end": 371,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}
