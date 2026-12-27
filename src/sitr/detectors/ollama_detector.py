@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 
 from sitr.detectors.base import Detector, RawSpan, deduplicate_spans
-from sitr.schemas import EntityType
+from sitr.schemas import Decision, normalize_entity_type
 
 _PROMPT_TEMPLATE = (
     "Extract all sensitive entities from the following contract text (Arabic or English). "
@@ -21,7 +21,13 @@ _PROMPT_TEMPLATE = (
 
 
 class OllamaDetector(Detector):
-    """Calls a local Ollama LLM to detect contextual sensitive entities."""
+    """Calls a local Ollama LLM to detect contextual sensitive entities.
+
+    When ``review_only=True`` (the fail-closed default), emitted spans are capped
+    at confidence ``0.74`` and flagged ``forced_decision=Decision.REVIEW`` so the
+    LLM can only *add* candidates for human review and can never overwrite
+    higher-confidence regex REDACT spans or auto-KEEP anything.
+    """
 
     name = "ollama_llm"
 
@@ -30,10 +36,12 @@ class OllamaDetector(Detector):
         base_url: str = "http://localhost:11434",
         model: str = "qwen2.5:7b",
         timeout: float = 90.0,
+        review_only: bool = True,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout = timeout
+        self.review_only = review_only
 
     def detect(self, text: str) -> list[RawSpan]:
         if not text:
@@ -64,15 +72,20 @@ class OllamaDetector(Detector):
             snippet = str(item.get("text", "")).strip()
             if not snippet:
                 continue
-            raw_type = str(item.get("entity_type", "OTHER")).upper()
-            try:
-                entity_type = EntityType(raw_type)
-            except ValueError:
-                entity_type = EntityType.OTHER
+            raw_type = str(item.get("entity_type", "OTHER"))
+            entity_type = normalize_entity_type(raw_type, strict=False)
             try:
                 confidence = min(max(float(item.get("confidence", 0.75)), 0.0), 1.0)
             except (TypeError, ValueError):
                 confidence = 0.75
+
+            if self.review_only:
+                confidence = min(confidence, 0.74)
+                forced_decision: Decision | None = Decision.REVIEW
+                reason = f"Ollama LLM ({self.model}) — review-only suggestion"
+            else:
+                forced_decision = None
+                reason = f"Ollama LLM ({self.model})"
 
             search_from = 0
             while True:
@@ -87,7 +100,8 @@ class OllamaDetector(Detector):
                         entity_type=entity_type,
                         source=self.name,
                         confidence=confidence,
-                        reason=f"Ollama LLM ({self.model})",
+                        reason=reason,
+                        forced_decision=forced_decision,
                     )
                 )
                 search_from = idx + len(snippet)
