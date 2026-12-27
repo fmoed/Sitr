@@ -31,7 +31,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
-from sitr.detectors.base import Detector, RawSpan, deduplicate_spans
+from sitr.detectors.base import Detector, RawSpan
+from sitr.detectors.fusion import fuse_spans
 
 # Default sensitivity tier per Sitr entity type, used when a golden case does
 # not annotate ``sensitivity`` explicitly. HIGH = a single missed span is a
@@ -270,7 +271,7 @@ def run_detection_eval(
         raw: list[RawSpan] = []
         for detector in detectors:
             raw.extend(detector.detect(case.text))
-        pred = deduplicate_spans(raw)
+        pred = fuse_spans(raw)  # mirror production pipeline fusion
         elapsed = time.perf_counter() - t0
         total_seconds += elapsed
 

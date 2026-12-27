@@ -17,8 +17,8 @@ from sitr.detectors import (
     Detector,
     RawSpan,
     build_detectors,
-    deduplicate_spans,
 )
+from sitr.detectors.fusion import fuse_spans
 from sitr.ocr import OCRBackend, PassthroughOCR, build_ocr_backend
 from sitr.pseudonymizer import pseudonymize
 from sitr.review_log import ReviewLogger, classify_review_event, extract_context_window
@@ -214,7 +214,7 @@ class SitrPipeline:
             )
             raw_spans.extend(detected)
 
-        fused_spans = deduplicate_spans(raw_spans)
+        fused_spans = fuse_spans(raw_spans)
         decided_spans = self.decision_engine.decide(raw_markdown, fused_spans)
         logger.info(
             "Pipeline triage complete for '%s': %d fused span(s) across %d detector(s).",
