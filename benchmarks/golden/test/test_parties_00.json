@@ -1,0 +1,54 @@
+{
+  "case_id": "test_parties_00",
+  "language": "en",
+  "tags": [
+    "v2",
+    "parties",
+    "us-format"
+  ],
+  "text": "This Agreement is between Initech Inc., represented by Alice Morgan, and the supplier.\nNotice email: alice.morgan@initech.example; phone: +1 (917) 555-0173; office: 450 Park Avenue, New York, NY 10022.\nContract No: AGR-2024-100.\n",
+  "entities": [
+    {
+      "start": 26,
+      "end": 38,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 55,
+      "end": 67,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 101,
+      "end": 129,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 138,
+      "end": 155,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 165,
+      "end": 200,
+      "entity_type": "ADDRESS",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 215,
+      "end": 227,
+      "entity_type": "CONTRACT_ID",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

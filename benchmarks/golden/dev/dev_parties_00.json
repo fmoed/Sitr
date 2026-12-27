@@ -1,0 +1,54 @@
+{
+  "case_id": "dev_parties_00",
+  "language": "en",
+  "tags": [
+    "v2",
+    "parties",
+    "us-format"
+  ],
+  "text": "This Agreement is between Acme Corporation, represented by John Smith, and the supplier.\nNotice email: john.smith@acme.example; phone: +1 (415) 555-0132; office: 123 Main Street, San Francisco, CA 94105.\nContract No: AGR-2024-100.\n",
+  "entities": [
+    {
+      "start": 26,
+      "end": 42,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 59,
+      "end": 69,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 103,
+      "end": 126,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 135,
+      "end": 152,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 162,
+      "end": 202,
+      "entity_type": "ADDRESS",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 217,
+      "end": 229,
+      "entity_type": "CONTRACT_ID",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

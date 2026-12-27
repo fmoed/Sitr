@@ -1,0 +1,60 @@
+{
+  "case_id": "dev_identifiers_07",
+  "language": "en",
+  "tags": [
+    "v2",
+    "identifiers"
+  ],
+  "text": "Personnel file for Maria Garcia.\n- Passport No: C98765432\n- SSN: 234-56-7890\n- Card on file: 5500 0055 5555 5559\n- IBAN: DE89 3704 0044 0532 0130 00\n- Routing Number: 021000021\n- Direct phone: 020 7946 0958\n",
+  "entities": [
+    {
+      "start": 19,
+      "end": 31,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 48,
+      "end": 57,
+      "entity_type": "ID_NUMBER",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 65,
+      "end": 76,
+      "entity_type": "ID_NUMBER",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 93,
+      "end": 112,
+      "entity_type": "BANK_ACCOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 121,
+      "end": 148,
+      "entity_type": "IBAN",
+      "sensitivity": "high",
+      "form": "spaced"
+    },
+    {
+      "start": 167,
+      "end": 176,
+      "entity_type": "BANK_ACCOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 193,
+      "end": 206,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    }
+  ]
+}

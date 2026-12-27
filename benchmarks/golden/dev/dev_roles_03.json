@@ -1,0 +1,61 @@
+{
+  "case_id": "dev_roles_03",
+  "language": "en",
+  "tags": [
+    "v2",
+    "roles",
+    "uk-format"
+  ],
+  "text": "Approved by Dr. Maria Garcia for Stark Industries Corp..\nRegistered office: 10 Downing Street, London SW1A 2AA. Contact James Wilson at sarah.jones@globex.example or 020 7946 0958. Effective 15th March 2024.\n",
+  "entities": [
+    {
+      "start": 12,
+      "end": 28,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 33,
+      "end": 55,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 76,
+      "end": 110,
+      "entity_type": "ADDRESS",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 120,
+      "end": 132,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 136,
+      "end": 162,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 166,
+      "end": 179,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 191,
+      "end": 206,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

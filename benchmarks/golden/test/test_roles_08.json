@@ -1,0 +1,61 @@
+{
+  "case_id": "test_roles_08",
+  "language": "en",
+  "tags": [
+    "v2",
+    "roles",
+    "uk-format"
+  ],
+  "text": "Approved by Dr. Omar Haddad for Vandelay Industries Inc..\nRegistered office: 5 Princes Street, Edinburgh EH2 2QP. Contact Alice Morgan at priya.nair@cyberdyne.example or +44 131 496 0240. Effective 1 December 2022.\n",
+  "entities": [
+    {
+      "start": 12,
+      "end": 27,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 32,
+      "end": 56,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 77,
+      "end": 112,
+      "entity_type": "ADDRESS",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 122,
+      "end": 134,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 138,
+      "end": 166,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 170,
+      "end": 186,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 198,
+      "end": 213,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

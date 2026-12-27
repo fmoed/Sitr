@@ -1,0 +1,54 @@
+{
+  "case_id": "test_parties_05",
+  "language": "en",
+  "tags": [
+    "v2",
+    "parties",
+    "us-format"
+  ],
+  "text": "This Agreement is between Pied Piper Inc., represented by Robert Hayes, and the supplier.\nNotice email: robert.hayes@piedpiper.example; phone: (646) 555-0119; office: 77 Pine Street, Seattle, WA 98101.\nContract No: AGR-2024-101.\n",
+  "entities": [
+    {
+      "start": 26,
+      "end": 41,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 58,
+      "end": 70,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 104,
+      "end": 134,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 143,
+      "end": 157,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 167,
+      "end": 200,
+      "entity_type": "ADDRESS",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 215,
+      "end": 227,
+      "entity_type": "CONTRACT_ID",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

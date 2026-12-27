@@ -1,0 +1,60 @@
+{
+  "case_id": "dev_identifiers_02",
+  "language": "en",
+  "tags": [
+    "v2",
+    "identifiers"
+  ],
+  "text": "Personnel file for David Brown.\n- Passport No: X1234567\n- SSN: 123-45-6789\n- Card on file: 4111 1111 1111 1111\n- IBAN: GB29 NWBK 6016 1331 9268 19\n- Routing Number: 021000021\n- Direct phone: +44 20 7946 0958\n",
+  "entities": [
+    {
+      "start": 19,
+      "end": 30,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 47,
+      "end": 55,
+      "entity_type": "ID_NUMBER",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 63,
+      "end": 74,
+      "entity_type": "ID_NUMBER",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 91,
+      "end": 110,
+      "entity_type": "BANK_ACCOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 119,
+      "end": 146,
+      "entity_type": "IBAN",
+      "sensitivity": "high",
+      "form": "spaced"
+    },
+    {
+      "start": 165,
+      "end": 174,
+      "entity_type": "BANK_ACCOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 191,
+      "end": 207,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "case_id": "test_invoice_01",
+  "language": "en",
+  "tags": [
+    "v2",
+    "amounts",
+    "verbal-en"
+  ],
+  "text": "Invoice for Cyberdyne Systems Corporation totals $1,250,000.00, written as three hundred fifty thousand pounds only, due April 22, 2024. Late fee 2.5% monthly. Signed by Robert Hayes.\n",
+  "entities": [
+    {
+      "start": 12,
+      "end": 41,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 49,
+      "end": 62,
+      "entity_type": "AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 75,
+      "end": 110,
+      "entity_type": "VERBAL_AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 121,
+      "end": 135,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 146,
+      "end": 150,
+      "entity_type": "PERCENTAGE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 170,
+      "end": 182,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    }
+  ]
+}

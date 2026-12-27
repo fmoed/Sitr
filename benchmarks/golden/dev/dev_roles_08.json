@@ -1,0 +1,61 @@
+{
+  "case_id": "dev_roles_08",
+  "language": "en",
+  "tags": [
+    "v2",
+    "roles",
+    "uk-format"
+  ],
+  "text": "Approved by Dr. James Wilson for Hooli Inc..\nRegistered office: 221B Baker Street, London NW1 6XE. Contact John Smith at emily.chen@northwind.example or +44 161 496 0123. Effective 5 January 2023.\n",
+  "entities": [
+    {
+      "start": 12,
+      "end": 28,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 33,
+      "end": 43,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 64,
+      "end": 97,
+      "entity_type": "ADDRESS",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 107,
+      "end": 117,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 121,
+      "end": 149,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 153,
+      "end": 169,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 181,
+      "end": 195,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

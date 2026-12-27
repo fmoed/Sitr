@@ -1,0 +1,54 @@
+{
+  "case_id": "dev_parties_05",
+  "language": "en",
+  "tags": [
+    "v2",
+    "parties",
+    "us-format"
+  ],
+  "text": "This Agreement is between Globex Inc., represented by Sarah Jones, and the supplier.\nNotice email: sarah.jones@globex.example; phone: (212) 555-0147; office: 88 King Street, Austin, TX 73301.\nContract No: AGR-2024-101.\n",
+  "entities": [
+    {
+      "start": 26,
+      "end": 37,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 54,
+      "end": 65,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 99,
+      "end": 125,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 134,
+      "end": 148,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 158,
+      "end": 190,
+      "entity_type": "ADDRESS",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 205,
+      "end": 217,
+      "entity_type": "CONTRACT_ID",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "case_id": "test_invoice_06",
+  "language": "en",
+  "tags": [
+    "v2",
+    "amounts",
+    "verbal-en"
+  ],
+  "text": "Invoice for Aperture Labs Ltd totals $1,250,000.00, written as two million US dollars only, due December 1, 2022. Late fee 2.5% monthly. Signed by Priya Nair.\n",
+  "entities": [
+    {
+      "start": 12,
+      "end": 29,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 37,
+      "end": 50,
+      "entity_type": "AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 63,
+      "end": 85,
+      "entity_type": "VERBAL_AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 96,
+      "end": 112,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 123,
+      "end": 127,
+      "entity_type": "PERCENTAGE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 147,
+      "end": 157,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    }
+  ]
+}

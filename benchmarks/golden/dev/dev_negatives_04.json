@@ -1,0 +1,10 @@
+{
+  "case_id": "dev_negatives_04",
+  "language": "en",
+  "tags": [
+    "v2",
+    "negatives"
+  ],
+  "text": "Chapter 7 applies. The supplier shall deliver 25 units within 45 days.\nSection 9.4: the warranty period is 24 months from acceptance.\nThe Buyer and the Seller agree the Contractor will keep records for 3 years.\nTotal pages 18 of 60. Category 12 covers 8 regions.\n",
+  "entities": []
+}

@@ -1,0 +1,54 @@
+{
+  "case_id": "dev_invoice_06",
+  "language": "en",
+  "tags": [
+    "v2",
+    "amounts",
+    "verbal-en"
+  ],
+  "text": "Invoice for Umbrella LLC totals $1,250,000.00, written as fifty thousand dollars only, due January 5, 2023. Late fee 2.5% monthly. Signed by Emily Chen.\n",
+  "entities": [
+    {
+      "start": 12,
+      "end": 24,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 32,
+      "end": 45,
+      "entity_type": "AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 58,
+      "end": 80,
+      "entity_type": "VERBAL_AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 91,
+      "end": 106,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 117,
+      "end": 121,
+      "entity_type": "PERCENTAGE",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 141,
+      "end": 151,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    }
+  ]
+}

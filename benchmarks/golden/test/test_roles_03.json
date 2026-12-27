@@ -1,0 +1,61 @@
+{
+  "case_id": "test_roles_03",
+  "language": "en",
+  "tags": [
+    "v2",
+    "roles",
+    "uk-format"
+  ],
+  "text": "Approved by Dr. Laura Bennett for Massive Dynamic LLC.\nRegistered office: 12 King Charles Street, London SW1A 2AA. Contact Omar Haddad at robert.hayes@piedpiper.example or 020 7946 0750. Effective 22nd April 2024.\n",
+  "entities": [
+    {
+      "start": 12,
+      "end": 29,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 34,
+      "end": 53,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 74,
+      "end": 113,
+      "entity_type": "ADDRESS",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 123,
+      "end": 134,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 138,
+      "end": 168,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 172,
+      "end": 185,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 197,
+      "end": 212,
+      "entity_type": "DATE",
+      "sensitivity": "medium",
+      "form": "clear"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "case_id": "test_identifiers_07",
+  "language": "en",
+  "tags": [
+    "v2",
+    "identifiers"
+  ],
+  "text": "Personnel file for Laura Bennett.\n- Passport No: K76543210\n- SSN: 456-78-9023\n- Card on file: 6011 1111 1111 1117\n- IBAN: DE89 3704 0044 0532 0130 00\n- Routing Number: 021000021\n- Direct phone: 020 7946 0750\n",
+  "entities": [
+    {
+      "start": 19,
+      "end": 32,
+      "entity_type": "PERSON",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 49,
+      "end": 58,
+      "entity_type": "ID_NUMBER",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 66,
+      "end": 77,
+      "entity_type": "ID_NUMBER",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 94,
+      "end": 113,
+      "entity_type": "BANK_ACCOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 122,
+      "end": 149,
+      "entity_type": "IBAN",
+      "sensitivity": "high",
+      "form": "spaced"
+    },
+    {
+      "start": 168,
+      "end": 177,
+      "entity_type": "BANK_ACCOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 194,
+      "end": 207,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    }
+  ]
+}

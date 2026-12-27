@@ -1,0 +1,54 @@
+{
+  "case_id": "test_arabic_00",
+  "language": "ar",
+  "tags": [
+    "v2",
+    "tafqeet",
+    "gcc"
+  ],
+  "text": "اتفاقية مع شركة النخبة للتقنية المتقدمة.\n- الهاتف: +971501234567\n- البريد: legal@ofoq-trade.example\n- الآيبان: SA04 2000 0012 3456 7891 23\n- القيمة: خمسة وعشرون ألف درهم إماراتي إضافة إلى 60,000 درهم إماراتي.\n",
+  "entities": [
+    {
+      "start": 11,
+      "end": 39,
+      "entity_type": "PARTY_NAME",
+      "sensitivity": "medium",
+      "form": "clear"
+    },
+    {
+      "start": 51,
+      "end": 64,
+      "entity_type": "PHONE",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 75,
+      "end": 99,
+      "entity_type": "EMAIL",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 111,
+      "end": 138,
+      "entity_type": "IBAN",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 149,
+      "end": 177,
+      "entity_type": "VERBAL_AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    },
+    {
+      "start": 188,
+      "end": 207,
+      "entity_type": "AMOUNT",
+      "sensitivity": "high",
+      "form": "clear"
+    }
+  ]
+}
