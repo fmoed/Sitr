@@ -31,8 +31,14 @@ jobs:
       - name: Run pytest
         run: pytest -v
 
-      - name: Smoke-run golden evaluation harness
-        run: sitr eval --dataset benchmarks/golden/v1 --detectors arabic_regex
+      - name: Golden evaluation gate (locked test split)
+        # Thresholds derive from the batch-3 ablation with margin
+        # (measured on benchmarks/golden/test: exact F1=0.9841, HIGH-recall=0.9583).
+        # Tune ONLY on the dev split; never lower these to make a change pass.
+        run: sitr eval --dataset benchmarks/golden/test --detectors arabic_regex,english_regex --fail-under-f1 0.95 --fail-under-high-recall 0.90 --out eval-test.json
+
+      - name: Golden evaluation report (dev split, informational)
+        run: sitr eval --dataset benchmarks/golden/dev --detectors arabic_regex,english_regex --out eval-dev.json
 
       - name: Inspect CLI environment check
         run: sitr check-env

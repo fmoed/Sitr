@@ -194,6 +194,8 @@ def evaluate(
     out: Annotated[Path | None, typer.Option("--out", "-o", help="Write JSON report here.")] = None,
     baseline: Annotated[Path | None, typer.Option("--baseline", help="Baseline JSON report to diff against (detection suite).")] = None,
     fail_under_high_recall: Annotated[float | None, typer.Option("--fail-under-high-recall", help="Exit 1 if exact HIGH-sensitivity recall is below this.")] = None,
+    fail_under_f1: Annotated[float | None, typer.Option("--fail-under-f1", help="Exit 1 if exact F1 is below this.")] = None,
+    fail_under_recall: Annotated[float | None, typer.Option("--fail-under-recall", help="Exit 1 if exact overall recall is below this.")] = None,
 ) -> None:
     """Score detectors/OCR on the frozen golden set (see docs/ASSESSMENT_AND_PLAN.ar.md)."""
     from sitr.detectors import build_detectors
@@ -242,13 +244,20 @@ def evaluate(
         if baseline is not None:
             base = json.loads(baseline.read_text(encoding="utf-8"))
             console.print("[bold]Delta vs baseline:[/bold]", json.dumps(compare_reports(base, report), ensure_ascii=False))
+        gate_failures: list[str] = []
         if fail_under_high_recall is not None:
             high = report["recall_by_sensitivity_exact"].get("high")
             if high is None or high < fail_under_high_recall:
-                console.print(f"[bold red]HIGH-sensitivity recall {high} < required {fail_under_high_recall}[/bold red]")
-                if out is not None:
-                    write_report(report, out)
-                raise typer.Exit(code=1)
+                gate_failures.append(f"HIGH-sensitivity recall {high} < required {fail_under_high_recall}")
+        if fail_under_f1 is not None and exact["f1"] < fail_under_f1:
+            gate_failures.append(f"exact F1 {exact['f1']} < required {fail_under_f1}")
+        if fail_under_recall is not None and exact["recall"] < fail_under_recall:
+            gate_failures.append(f"exact recall {exact['recall']} < required {fail_under_recall}")
+        if gate_failures:
+            console.print("[bold red]Evaluation gate FAILED:[/bold red] " + "; ".join(gate_failures))
+            if out is not None:
+                write_report(report, out)
+            raise typer.Exit(code=1)
     if out is not None:
         write_report(report, out)
         console.print(f"[bold green]Wrote eval report:[/bold green] {out}")

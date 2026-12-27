@@ -120,3 +120,38 @@ class TestScoringLogic:
         diff = compare_reports(base, cand)
         assert diff["exact"]["recall"] == pytest.approx(0.3)
         assert diff["recall_by_sensitivity_exact"]["high"] == pytest.approx(0.3)
+
+
+class TestEvalCliGates:
+    def test_fail_under_f1_rejects_below_threshold_and_passes_above(self) -> None:
+        from typer.testing import CliRunner
+
+        from sitr.cli import cli
+
+        runner = CliRunner()
+        dataset = str(REPO_ROOT / "benchmarks" / "golden" / "v1")
+        # arabic_regex alone on v1: F1=0.6301 — gate at 0.99 must fail (exit 1).
+        failed = runner.invoke(
+            cli,
+            ["eval", "--dataset", dataset, "--detectors", "arabic_regex", "--fail-under-f1", "0.99"],
+        )
+        assert failed.exit_code == 1
+        # Gate at 0.50 must pass (exit 0).
+        passed = runner.invoke(
+            cli,
+            ["eval", "--dataset", dataset, "--detectors", "arabic_regex", "--fail-under-f1", "0.50"],
+        )
+        assert passed.exit_code == 0
+
+    def test_fail_under_recall_gate(self) -> None:
+        from typer.testing import CliRunner
+
+        from sitr.cli import cli
+
+        runner = CliRunner()
+        dataset = str(REPO_ROOT / "benchmarks" / "golden" / "v1")
+        failed = runner.invoke(
+            cli,
+            ["eval", "--dataset", dataset, "--detectors", "arabic_regex", "--fail-under-recall", "0.99"],
+        )
+        assert failed.exit_code == 1
