@@ -221,7 +221,7 @@ def evaluate(
     high_gate = max(high_gate_candidates) if high_gate_candidates else None
 
     if ocr_dir is not None or suite == "ocr":
-        from sitr.evaluation import discover_ocr_pairs, run_ocr_eval, write_report
+        from sitr.eval import discover_ocr_pairs, run_ocr_eval, write_report
         from sitr.ocr import build_ocr_backend
 
         pairs = discover_ocr_pairs(ocr_dir or dataset)
@@ -241,7 +241,7 @@ def evaluate(
 
     if dataset.is_dir():
         from sitr.detectors import build_detectors
-        from sitr.evaluation import compare_reports, load_golden_cases, run_detection_eval, write_report
+        from sitr.eval import compare_reports, load_golden_cases, run_detection_eval, write_report
 
         cases = load_golden_cases(dataset)
         report = run_detection_eval(cases, build_detectors(settings))

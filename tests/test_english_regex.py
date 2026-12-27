@@ -13,7 +13,7 @@ from sitr.detectors.english_regex import (
     luhn_valid,
     ssn_valid,
 )
-from sitr.evaluation import load_golden_cases, run_detection_eval
+from sitr.eval import load_golden_cases, run_detection_eval
 from sitr.schemas import EntityType
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

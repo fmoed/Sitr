@@ -8,7 +8,7 @@ import pytest
 
 from sitr.detectors.arabic_regex import ArabicRegexDetector
 from sitr.detectors.privacy_filter import entity_type_for_label
-from sitr.evaluation import (
+from sitr.eval import (
     GoldEntity,
     cer,
     compare_reports,
@@ -106,7 +106,7 @@ class TestScoringLogic:
                 assert text == case_text
                 return pred
 
-        from sitr.evaluation import GoldenCase
+        from sitr.eval import GoldenCase
 
         report = run_detection_eval(
             [GoldenCase("c1", case_text, gold)], [_Dummy()]  # type: ignore[arg-type]
