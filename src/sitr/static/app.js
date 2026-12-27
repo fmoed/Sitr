@@ -1985,7 +1985,11 @@
       reviewJumpCursor = -1;
       $("exportCard").classList.add("hidden");
       renderDocument();
-      showToast(t().toastFileDone(currentDoc.filename, currentDoc.spans.length), "success");
+      if (currentDoc.ocr_warnings && currentDoc.ocr_warnings.length > 0) {
+        showToast(currentDoc.ocr_warnings[0], "error");
+      } else {
+        showToast(t().toastFileDone(currentDoc.filename, currentDoc.spans.length), "success");
+      }
     } catch (err) {
       showToast(t().toastUploadFailed, "error");
     }

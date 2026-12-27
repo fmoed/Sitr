@@ -41,17 +41,32 @@ _SUPPORTED_EXTENSIONS: frozenset[str] = _TEXT_EXTENSIONS | frozenset(
 
 
 class SecurityGateError(Exception):
-    """Raised when attempting to export while unresolved REVIEW spans remain."""
+    """Raised when attempting to export while unresolved REVIEW spans or unreadable pages remain."""
 
-    def __init__(self, unresolved_count: int, message: str | None = None) -> None:
+    def __init__(
+        self,
+        unresolved_count: int,
+        message: str | None = None,
+        *,
+        unreadable_pages: list[int] | None = None,
+    ) -> None:
         self.unresolved_count = unresolved_count
-        super().__init__(
-            message
-            or (
-                f"Security gate blocked export: {unresolved_count} unresolved "
-                "REVIEW span(s) require human decision before exporting."
-            )
-        )
+        self.unreadable_pages = list(unreadable_pages) if unreadable_pages else []
+        if message is None:
+            parts: list[str] = []
+            if unresolved_count > 0:
+                parts.append(
+                    f"{unresolved_count} unresolved REVIEW span(s) require human decision"
+                )
+            if self.unreadable_pages:
+                pages_str = ", ".join(str(p) for p in self.unreadable_pages)
+                parts.append(
+                    f"scanned/unreadable PDF page(s) [{pages_str}] have no embedded text layer "
+                    "(enable --ocr docling or --ocr ollama_vlm)"
+                )
+            detail = "; ".join(parts) if parts else "security gate conditions not met"
+            message = f"Security gate blocked export: {detail}."
+        super().__init__(message)
 
 
 def _count_unresolved_reviews(doc: DocumentState) -> int:
@@ -99,6 +114,9 @@ class SitrPipeline:
                 f"Supported types: {sorted(_SUPPORTED_EXTENSIONS)}"
             )
 
+        unreadable_pages: list[int] = []
+        ocr_warnings: list[str] = []
+
         if suffix in _TEXT_EXTENSIONS:
             ocr_used = PassthroughOCR().name
             raw_markdown = file_path.read_text(encoding="utf-8")
@@ -119,21 +137,30 @@ class SitrPipeline:
             else:
                 logger.info("Starting OCR for '%s' using backend '%s'.", file_path.name, ocr_used)
             t0 = time.perf_counter()
-            raw_markdown = self.ocr_backend.extract_markdown(file_path)
+            ocr_result = self.ocr_backend.extract_with_diagnostics(file_path)
+            raw_markdown = ocr_result.markdown
+            unreadable_pages = list(ocr_result.unreadable_pages)
+            ocr_warnings = list(ocr_result.warnings)
             if self.settings.clean_ocr_markdown:
                 raw_markdown = clean_extracted_markdown(raw_markdown)
+            if ocr_warnings:
+                for warning in ocr_warnings:
+                    logger.warning("%s", warning)
             logger.info(
-                "Completed OCR for '%s' using backend '%s' in %.2fs (%d chars).",
+                "Completed OCR for '%s' using backend '%s' in %.2fs (%d chars, %d unreadable page(s)).",
                 file_path.name,
                 ocr_used,
                 time.perf_counter() - t0,
                 len(raw_markdown),
+                len(unreadable_pages),
             )
 
         return self._build_document_state(
             raw_markdown=raw_markdown,
             filename=file_path.name,
             ocr_backend_name=ocr_used,
+            unreadable_pages=unreadable_pages,
+            ocr_warnings=ocr_warnings,
         )
 
     def ingest_markdown(self, text: str, filename: str = "input.md") -> DocumentState:
@@ -151,6 +178,8 @@ class SitrPipeline:
         filename: str,
         ocr_backend_name: str,
         doc_id: str | None = None,
+        unreadable_pages: list[int] | None = None,
+        ocr_warnings: list[str] | None = None,
     ) -> DocumentState:
         raw_spans: list[RawSpan] = []
         for detector in self.detectors:
@@ -181,6 +210,8 @@ class SitrPipeline:
             detector_backends=list(self.settings.detector_backends),
             decision_backend=self.settings.decision_backend,
             created_at=datetime.now(timezone.utc).isoformat(),
+            unreadable_pages=list(unreadable_pages) if unreadable_pages else [],
+            ocr_warnings=list(ocr_warnings) if ocr_warnings else [],
         )
 
     def reanalyze_document(
@@ -195,6 +226,8 @@ class SitrPipeline:
             filename=doc.filename,
             ocr_backend_name=doc.ocr_backend,
             doc_id=doc.doc_id,
+            unreadable_pages=doc.unreadable_pages,
+            ocr_warnings=doc.ocr_warnings,
         )
         if not preserve_manual_spans:
             return rebuilt
@@ -338,13 +371,14 @@ class SitrPipeline:
         return updated_doc, event
 
     def export_redacted(self, doc: DocumentState, force: bool = False) -> RedactionOutput:
-        """Fail-closed export: pseudonymize REDACT spans and run post-redaction leak scan."""
+        """Fail-closed export: block on unresolved REVIEW or unreadable PDF pages, then pseudonymize."""
         unresolved = _count_unresolved_reviews(doc)
-        if unresolved > 0 and not force:
-            raise SecurityGateError(unresolved)
+        unreadable = list(doc.unreadable_pages)
+        if (unresolved > 0 or unreadable) and not force:
+            raise SecurityGateError(unresolved, unreadable_pages=unreadable)
 
         redacted_md, mapping, leak_warnings = pseudonymize(doc.raw_markdown, doc.spans)
-        gate_passed = (unresolved == 0) and (len(leak_warnings) == 0)
+        gate_passed = (unresolved == 0) and (len(unreadable) == 0) and (len(leak_warnings) == 0)
 
         return RedactionOutput(
             doc_id=doc.doc_id,
@@ -353,4 +387,6 @@ class SitrPipeline:
             unresolved_review_count=unresolved,
             gate_passed=gate_passed,
             leak_warnings=leak_warnings,
+            unreadable_pages=unreadable,
+            ocr_warnings=list(doc.ocr_warnings),
         )

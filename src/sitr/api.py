@@ -579,17 +579,28 @@ def create_app(settings: SitrSettings | None = None) -> FastAPI:
             return state.pipeline.export_redacted(doc, force=force)
         except SecurityGateError as exc:
             unresolved = sum(
-                1 for s in doc.spans if s.decision == Decision.REVIEW and not s.resolved
+                1
+                for s in doc.spans
+                if s.effective_decision() == Decision.REVIEW and not s.resolved
             )
+            unreadable = list(doc.unreadable_pages)
+            detail_parts_ar: list[str] = []
+            if unresolved > 0:
+                detail_parts_ar.append(f"يوجد {unresolved} عناصر قيد المراجعة لم تُحسم بعد")
+            if unreadable:
+                pages_str = ", ".join(str(p) for p in unreadable)
+                detail_parts_ar.append(
+                    f"توجد صفحات ممسوحة/بلا نص ({pages_str}) تتطلب تفعيل docling أو ollama_vlm"
+                )
+            ar_detail = " و".join(detail_parts_ar) if detail_parts_ar else "تعذر اجتياز بوابة الأمان"
             return JSONResponse(
                 status_code=409,
                 content={
-                    "detail": (
-                        f"بوابة الأمان مغلقة: يوجد {unresolved} عناصر قيد المراجعة لم تُحسم بعد. "
-                        f"Security Gate blocked export: {unresolved} unresolved REVIEW span(s) remain."
-                    ),
+                    "detail": f"بوابة الأمان مغلقة: {ar_detail}. {exc}",
                     "error": str(exc),
                     "unresolved_review_count": unresolved,
+                    "unreadable_pages": unreadable,
+                    "ocr_warnings": list(doc.ocr_warnings),
                     "gate_passed": False,
                 },
             )
