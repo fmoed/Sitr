@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **English structured detector (`english_regex`):** Zero-dependency CPU detector with checksum validation — IBAN mod-97 (invalid checksums fall to the REVIEW band instead of vanishing), payment cards (Luhn), SSN SSA ranges, contextual passport/EIN/routing/NINO, US (+1 formatted) and UK phone formats, English verbal and magnitude amounts (`one hundred twenty-five thousand US dollars`, `EUR 1.5 million`), US/UK textual dates plus ambiguous-numeric-as-REVIEW, UK postcodes and full US/UK street addresses, company legal suffixes, and titled/contextual persons. Select via `SITR_DETECTOR_BACKENDS=arabic_regex,english_regex`. Golden ablation (locked test): exact R 0.42->0.97, HIGH-recall 0.42->0.96 at P=1.00.
+### Added
 - **Golden-set evaluation harness (`sitr eval`):** Frozen synthetic benchmark (`benchmarks/golden/v1/`, 8 cases / 50 entities EN+AR+mixed, deterministic generator) scoring detectors with exact/partial precision/recall/F1 per entity type and per sensitivity tier, plus OCR CER/WER/empty-rate on input/reference pairs; supports `--baseline` report diffs and CI gating via `--fail-under-high-recall`. Baseline for the default `arabic_regex` detector: P=1.00, R=0.46, HIGH-tier recall=0.50 (English PERSON/PARTY/ADDRESS coverage is the known gap).
 - **Assessment & English-production plan:** `docs/ASSESSMENT_AND_PLAN.ar.md` documents strengths, P0–P2 weaknesses, English gap matrix, research-backed OCR/NER choices, phased roadmap with numeric acceptance gates, and the full automatic-testing design.
 

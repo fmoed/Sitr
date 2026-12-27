@@ -6,6 +6,7 @@ from sitr.config import SitrSettings
 from sitr.detectors.arabic_regex import ArabicRegexDetector
 from sitr.detectors.base import Detector, RawSpan, deduplicate_spans
 from sitr.detectors.custom_rules import CustomRulesDetector, CustomRulesStore
+from sitr.detectors.english_regex import EnglishRegexDetector
 from sitr.detectors.ollama_detector import OllamaDetector
 from sitr.detectors.presidio_detector import PresidioDetector
 from sitr.detectors.privacy_filter import PrivacyFilterDetector
@@ -18,6 +19,8 @@ def build_detectors(settings: SitrSettings) -> list[Detector]:
         key = name.strip().lower()
         if key == "arabic_regex":
             detectors.append(ArabicRegexDetector())
+        elif key in {"english_regex", "en_regex"}:
+            detectors.append(EnglishRegexDetector())
         elif key == "custom_rules":
             detectors.append(CustomRulesDetector(CustomRulesStore(settings.custom_rules_path)))
         elif key == "privacy_filter":
@@ -39,6 +42,7 @@ def build_detectors(settings: SitrSettings) -> list[Detector]:
 __all__ = [
     "ArabicRegexDetector",
     "CustomRulesDetector",
+    "EnglishRegexDetector",
     "CustomRulesStore",
     "Detector",
     "OllamaDetector",
