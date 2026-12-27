@@ -243,7 +243,7 @@ class TestEmptyAndScannedFailClosed:
         generator = _load_pdf_generator()
         pdf_path = tmp_path / "scanned.pdf"
         generator.generate_pdf(pdf_path)  # rasterized: no glyph/text layer
-        with pytest.raises(RuntimeError, match="no text"):
+        with pytest.raises(RuntimeError, match="no embedded text layer"):
             PyPdfiumOCR().extract_markdown(pdf_path)
 
     def test_pipeline_rejects_scanned_pdf_with_pypdfium_backend(self, tmp_path: Path) -> None:
@@ -251,7 +251,7 @@ class TestEmptyAndScannedFailClosed:
         pdf_path = tmp_path / "scanned.pdf"
         generator.generate_pdf(pdf_path)
         pipeline = SitrPipeline(_make_settings(tmp_path, ocr_backend="pypdfium"))
-        with pytest.raises((ValueError, RuntimeError), match="no text"):
+        with pytest.raises((ValueError, RuntimeError), match="no embedded text layer"):
             pipeline.ingest_file(pdf_path)
 
     def test_pypdfium_extracts_born_digital_text_layer_pdf(self, tmp_path: Path) -> None:
@@ -274,7 +274,7 @@ class TestEmptyAndScannedFailClosed:
 
         backend = DoclingOCR(auto_orient=False)
         with patch.object(backend, "_get_converter", return_value=fake_converter):
-            with pytest.raises(RuntimeError, match="no text"):
+            with pytest.raises(RuntimeError, match="produced no text"):
                 backend.extract_markdown(pdf_path)
 
     def test_cli_empty_input_writes_no_output(self, tmp_path: Path) -> None:

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed / Improved
+- **Mixed scanned PDFs no longer lose pages silently (`pypdfium` backend):** text-less pages are now render-checked for visible ink — a scanned page inside a born-digital PDF raises an explicit error naming the page(s) and the `docling`/`ollama_vlm` switch, instead of being logged and dropped (the redaction would have proceeded on partial content). Genuinely blank pages are still skipped with a warning.
+- **Color-preserving VLM preprocessing:** `OllamaVLMOCR` preprocessing no longer forces grayscale or per-channel autocontrast (which destroyed hues/stamps); it derives one contrast curve from luminance percentiles and applies it uniformly, with light sharpening.
+- **Opt-in small-angle deskew (`SITR_OCR_DESKEW_SCANS=false` default):** Pure-PIL row-oscillation estimator searches ±5° (0.5° steps) and rotates only when |correction| ≥ 0.5° — per research §4, deskew is the reliably-beneficial preprocessing step, while blanket binarization/sharpening is not applied. Default stays off until the OCR-pair suite (CER) verifies the gain on real scans.
 ### Added
 - **Golden evaluation CI gate:** `sitr eval` gains `--fail-under-f1` / `--fail-under-recall` (generalizing the existing HIGH-recall gate); CI now enforces frozen thresholds on the locked test split (exact F1 ≥ 0.95, HIGH-recall ≥ 0.90 with `arabic_regex,english_regex`) and reports the dev split informationally.
 - **Cross-detector span fusion (`fuse_spans`):** Pipeline fusion no longer discards losing spans silently. Same-type agreement merges with a capped confidence boost and combined provenance; nested same-type mentions keep the longest; type conflicts keep the higher-priority span but force REVIEW naming both types; explicit custom-rule decisions always win their cluster. `sitr eval` mirrors production fusion. Intra-detector `deduplicate_spans` behavior is unchanged.

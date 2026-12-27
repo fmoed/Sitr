@@ -28,6 +28,7 @@ class SitrSettings(BaseSettings):
     ocr_render_scale: float = 3.0
     ocr_max_concurrency: int = 2
     ocr_preprocess_scans: bool = False
+    ocr_deskew_scans: bool = False  # small-angle (<5deg) deskew before VLM OCR (opt-in until OCR-suite verified)
     ocr_auto_orient: bool = True
 
     # Optional custom allowlist terms kept unredacted (comma-separated string or JSON list)

@@ -187,6 +187,97 @@ def normalize_image_orientation(
     return img, result
 
 
+def _row_oscillation_score(gray_probe: Any) -> float:
+    """Row-profile oscillation of a small grayscale probe (horizontal text = high)."""
+    width, height = gray_probe.size
+    data = gray_probe.tobytes()
+    rows: list[float] = []
+    for y in range(height):
+        base = y * width
+        ink = 0
+        for x in range(width):
+            if data[base + x] < 200:
+                ink += 1
+        rows.append(ink / width if width else 0.0)
+    return _profile_oscillation_score(rows)
+
+
+def estimate_skew_correction_degrees(
+    pil_image: Any,
+    *,
+    max_angle_degrees: float = 5.0,
+    step_degrees: float = 0.5,
+    max_probe_dim: int = 240,
+) -> float:
+    """Estimate the small-angle rotation (PIL CCW degrees) that makes text horizontal.
+
+    Searches ±``max_angle_degrees`` on a downscaled probe, scoring each
+    candidate by row-profile oscillation (maximal when text lines are
+    horizontal). Returns 0.0 for blank/saturated images and when the best
+    correction is negligible. Research basis: skew above ~0.5–1° measurably
+    degrades OCR line segmentation, and rotating it back recovers most of
+    the loss (see docs/COMPARISON_AND_RESEARCH.ar.md §4).
+    """
+    if max_angle_degrees <= 0 or step_degrees <= 0:
+        raise ValueError("max_angle_degrees and step_degrees must be positive")
+    width, height = pil_image.size
+    if width < 16 or height < 16:
+        return 0.0
+    from PIL import Image
+
+    gray = pil_image.convert("L")
+    scale = min(1.0, float(max_probe_dim) / float(max(width, height)))
+    if scale < 1.0:
+        gray = gray.resize(
+            (max(16, int(round(width * scale))), max(16, int(round(height * scale)))),
+            Image.Resampling.BILINEAR,
+        )
+    histogram = gray.histogram()
+    total = sum(histogram)
+    if not total:
+        return 0.0
+    ink_ratio = sum(histogram[:200]) / total
+    if ink_ratio < 0.004 or ink_ratio > 0.85:
+        return 0.0
+
+    best_correction, best_score = 0.0, -1.0
+    steps = int(round(max_angle_degrees / step_degrees))
+    for k in range(-steps, steps + 1):
+        candidate = k * step_degrees
+        probe = (
+            gray
+            if candidate == 0
+            else gray.rotate(candidate, resample=Image.Resampling.BILINEAR, fillcolor=255)
+        )
+        score = _row_oscillation_score(probe)
+        if score > best_score:
+            best_correction, best_score = candidate, score
+    return float(best_correction)
+
+
+def deskew_image(
+    pil_image: Any,
+    *,
+    min_correction_degrees: float = 0.5,
+    max_angle_degrees: float = 5.0,
+) -> tuple[Any, float]:
+    """Rotate ``pil_image`` by the estimated small skew correction, if worthwhile.
+
+    Returns ``(image, applied_correction_degrees)``; the original image is
+    returned unchanged (correction 0.0) when |correction| is below threshold.
+    """
+    correction = estimate_skew_correction_degrees(pil_image, max_angle_degrees=max_angle_degrees)
+    if abs(correction) < min_correction_degrees:
+        return pil_image, 0.0
+    from PIL import Image
+
+    fill = 255 if pil_image.mode == "L" else (255, 255, 255)
+    return (
+        pil_image.rotate(correction, resample=Image.Resampling.BICUBIC, fillcolor=fill),
+        correction,
+    )
+
+
 def detect_pdf_page_rotations(
     pdf_path: Path,
     *,

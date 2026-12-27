@@ -32,6 +32,7 @@ def build_ocr_backend(settings: SitrSettings) -> OCRBackend:
             render_scale=settings.ocr_render_scale,
             max_concurrency=settings.ocr_max_concurrency,
             preprocess_scans=settings.ocr_preprocess_scans,
+            deskew_scans=bool(getattr(settings, "ocr_deskew_scans", False)),
             auto_orient=auto_orient,
         )
     raise ValueError(f"Unsupported OCR backend: {backend}")

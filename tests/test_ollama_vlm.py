@@ -76,7 +76,8 @@ class TestOllamaVLMOCR:
 
         decoded = Image.open(io.BytesIO(base64.b64decode(b64_pages[0])))
         assert decoded.size[1] > decoded.size[0]
-        assert decoded.mode == "L"
+        # Preprocessing preserves color for the VLM (no forced grayscale).
+        assert decoded.mode == "RGB"
 
     def test_concurrency_preserves_strict_page_order(self, tmp_path: Path) -> None:
         dummy_pdf = tmp_path / "multi.pdf"

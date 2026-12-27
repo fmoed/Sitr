@@ -60,7 +60,7 @@ def test_pdf_ingestion_with_pypdfium_backend(tmp_path: Path) -> None:
     # Rasterized Pillow PDF has no embedded glyph layer: the text-layer-only
     # backend must fail closed ("extracted no text" RuntimeError) instead of
     # silently producing an empty, gate-passing document.
-    with pytest.raises((ValueError, RuntimeError), match="no text"):
+    with pytest.raises((ValueError, RuntimeError), match="no embedded text layer"):
         pipeline.ingest_file(pdf_path)
 
 

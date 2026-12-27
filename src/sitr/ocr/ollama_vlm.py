@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 
 from sitr.ocr.base import OCRBackend
-from sitr.ocr.orientation import normalize_image_orientation
+from sitr.ocr.orientation import deskew_image, normalize_image_orientation
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +55,7 @@ class OllamaVLMOCR(OCRBackend):
         render_scale: float = 3.0,
         max_concurrency: int = 2,
         preprocess_scans: bool = False,
+        deskew_scans: bool = False,
         auto_orient: bool = True,
         max_retries: int = 2,
     ) -> None:
@@ -64,6 +65,7 @@ class OllamaVLMOCR(OCRBackend):
         self.render_scale = render_scale
         self.max_concurrency = max(1, int(max_concurrency))
         self.preprocess_scans = preprocess_scans
+        self.deskew_scans = deskew_scans
         self.auto_orient = auto_orient
         self.max_retries = max(0, int(max_retries))
 
@@ -109,19 +111,52 @@ class OllamaVLMOCR(OCRBackend):
         return "\n\n---\n\n".join(pages_md)
 
     def _preprocess_image(self, pil_image: Any) -> Any:
-        """Apply grayscale + autocontrast + light sharpening for scanned legibility."""
+        """Autocontrast + light sharpening for scanned legibility, preserving color.
+
+        VLMs are trained on natural color pages; forced grayscale discards
+        cues (stamps, highlights, handwriting color) and aggressive
+        sharpening can break thin strokes. Contrast normalization is the
+        broadly-safe step; binarization/grayscale are not applied here
+        (see docs/COMPARISON_AND_RESEARCH.ar.md §4).
+        """
         try:
-            from PIL import ImageEnhance, ImageOps  # type: ignore[import-untyped]
+            from PIL import ImageEnhance  # type: ignore[import-untyped]
         except ImportError:
             return pil_image
-        gray = ImageOps.autocontrast(pil_image.convert("L"), cutoff=1)
-        return ImageEnhance.Sharpness(gray).enhance(1.4)
+        # Derive ONE contrast curve from luminance percentiles and apply the
+        # same LUT to every channel: per-channel autocontrast would stretch
+        # each channel independently and destroy hues (e.g. red stamps).
+        gray = pil_image.convert("L")
+        histogram = gray.histogram()
+        total = sum(histogram)
+        if not total:
+            return pil_image.convert("RGB")
+
+        def _percentile(fraction: float) -> int:
+            target = fraction * total
+            running = 0
+            for value, count in enumerate(histogram):
+                running += count
+                if running >= target:
+                    return value
+            return 255
+
+        lo, hi = _percentile(0.01), _percentile(0.99)
+        rgb = pil_image.convert("RGB")
+        if hi > lo:
+            lut = [
+                max(0, min(255, round((v - lo) * 255 / (hi - lo)))) for v in range(256)
+            ]
+            rgb = rgb.point(lut * 3)
+        return ImageEnhance.Sharpness(rgb).enhance(1.3)
 
     def _prepare_page_image(self, pil_image: Any, *, apply_exif: bool) -> Any:
         """Normalize orientation (if enabled) and optionally preprocess a page image."""
         img = pil_image
         if self.auto_orient:
             img, _ = normalize_image_orientation(img, apply_exif=apply_exif)
+        if self.deskew_scans:
+            img, _correction = deskew_image(img)
         if self.preprocess_scans:
             img = self._preprocess_image(img)
         return img
@@ -130,7 +165,7 @@ class OllamaVLMOCR(OCRBackend):
         suffix = path.suffix.lower()
         if suffix in {".png", ".jpg", ".jpeg", ".webp"}:
             raw_bytes = path.read_bytes()
-            if self.auto_orient or self.preprocess_scans:
+            if self.auto_orient or self.preprocess_scans or self.deskew_scans:
                 try:
                     from PIL import Image  # type: ignore[import-untyped]
 

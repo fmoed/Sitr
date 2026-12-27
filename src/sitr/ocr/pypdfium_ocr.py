@@ -9,6 +9,27 @@ from sitr.ocr.base import OCRBackend
 
 logger = logging.getLogger(__name__)
 
+# Ink coverage above this fraction of a rendered page means the page has
+# visible content (mirrors the orientation module's insufficient-ink bound).
+_VISIBLE_CONTENT_INK_RATIO = 0.004
+
+
+def _ink_ratio(pil_image) -> float:
+    """Fraction of dark (<200 gray) pixels in a rendered page image."""
+    gray = pil_image.convert("L")
+    histogram = gray.histogram()
+    total = sum(histogram)
+    return sum(histogram[:200]) / total if total else 0.0
+
+
+def _rendered_page_has_visible_content(page, *, scale: float = 1.0) -> bool:
+    """True iff rendering this (text-less) page shows visible ink."""
+    bitmap = page.render(scale=scale)
+    try:
+        return _ink_ratio(bitmap.to_pil()) > _VISIBLE_CONTENT_INK_RATIO
+    except Exception:  # pragma: no cover - render failures are treated as unknown/blank
+        return False
+
 
 class PyPdfiumOCR(OCRBackend):
     """Extracts text pages from PDF files via pypdfium2.
@@ -41,23 +62,32 @@ class PyPdfiumOCR(OCRBackend):
 
         pdf = pdfium.PdfDocument(str(path))
         pages: list[str] = []
-        empty_pages: list[int] = []
+        blank_pages: list[int] = []
+        scanned_pages: list[int] = []
         try:
             total_pages = len(pdf)
             for idx in range(total_pages):
                 page = pdf[idx]
+                text = ""
+                has_visible_content = False
                 try:
                     textpage = page.get_textpage()
                     try:
-                        text = textpage.get_text_range()
+                        text = textpage.get_text_range() or ""
                     finally:
                         textpage.close()
+                    if not text.strip():
+                        # Distinguish a genuinely blank page from a scanned
+                        # content page: the latter must NOT be skipped.
+                        has_visible_content = _rendered_page_has_visible_content(page)
                 finally:
                     page.close()
-                if text and text.strip():
+                if text.strip():
                     pages.append(text.strip())
+                elif has_visible_content:
+                    scanned_pages.append(idx + 1)
                 else:
-                    empty_pages.append(idx + 1)
+                    blank_pages.append(idx + 1)
         finally:
             pdf.close()
 
@@ -65,15 +95,22 @@ class PyPdfiumOCR(OCRBackend):
             raise RuntimeError(
                 f"PyPdfiumOCR: '{path.name}' contains no pages; nothing to extract."
             )
-        if empty_pages:
+        if scanned_pages:
+            raise RuntimeError(
+                f"PyPdfiumOCR: page(s) {scanned_pages} of '{path.name}' have visible "
+                "content but no embedded text layer (scanned/image-only pages). "
+                "Extracting only the text-layer pages would silently lose that "
+                "content — re-run with SITR_OCR_BACKEND=docling or "
+                "SITR_OCR_BACKEND=ollama_vlm so every page is OCR'd."
+            )
+        if blank_pages:
             logger.warning(
-                "PyPdfiumOCR: %d/%d page(s) of '%s' have no embedded text layer "
-                "and were skipped (blank or scanned/image-only pages): %s. "
-                "Use SITR_OCR_BACKEND=docling or ollama_vlm to OCR scanned pages.",
-                len(empty_pages),
+                "PyPdfiumOCR: %d/%d page(s) of '%s' are blank (no text layer, "
+                "no visible content) and were skipped: %s.",
+                len(blank_pages),
                 total_pages,
                 path.name,
-                empty_pages,
+                blank_pages,
             )
         if not pages:
             raise RuntimeError(
